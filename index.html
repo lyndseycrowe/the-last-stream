@@ -2365,8 +2365,9 @@ function deduceTimeline(){
   const CARDS=[['vod','Juni streams for the very first time from the Lookout (VOD_001)','d7'],['danny','Danny Okafor is killed by a hit-and-run by the Lookout','d7'],['suvw','A dark SUV starts parking outside Juni’s house at night','oct'],['dark','Juni’s stream cuts out on Ridge Road','wed'],['phone','You find her phone in the cattle grate','fri']];
   let place={},sel=null,tries=0;const ORDER=CARDS.map(c=>c[0]);do{ORDER.sort(()=>Math.random()-.5)}while(ORDER.join()===CARDS.map(c=>c[0]).join());
   const paint=()=>{
+    document.querySelectorAll('.tlghost').forEach(g=>g.remove());
     frame(`<div class="top"><button class="back" type="button" id="bk">‹ Not yet</button><h3>What did VOD_001 record?</h3></div>
-    <div class="scroll" style="padding:12px 14px 20px">
+    <div class="scroll" style="padding:12px 14px 20px;user-select:none;-webkit-user-select:none">
      <p style="margin:0 0 10px;color:#cfd6e2;font-size:14px">Put what you know on the timeline. Drag a card onto a date, or tap a card and then tap the date. Tap a placed card to take it back.</p>
      <div style="position:relative;padding-left:18px;border-left:2px solid #3a4560;display:flex;flex-direction:column;gap:12px">
       ${SLOTS.map(sl=>`<button type="button" class="tlslot" data-s="${sl[0]}"><span class="tld"></span><span class="tll">${sl[1]}</span>${CARDS.filter(c=>place[c[0]]===sl[0]).map(c=>`<span class="tlc in" data-c="${c[0]}">${esc(c[1])}</span>`).join('')||'<span class="tle">Empty</span>'}</button>`).join('')}
@@ -2380,11 +2381,11 @@ function deduceTimeline(){
     screen.querySelectorAll('.tlc.in').forEach(b=>b.onclick=e=>{e.stopPropagation();if(sel){place[sel]=place[b.dataset.c];sel=null;SND.tap();return paint()}delete place[b.dataset.c];paint()});
     screen.querySelectorAll('.tlc:not(.in)').forEach(card=>{let ghost=null,sx=0,sy=0,dragging=false;
       card.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;dragging=false;try{card.setPointerCapture(e.pointerId)}catch(_){}});
-      card.addEventListener('pointermove',e=>{if(!card.hasPointerCapture||!card.hasPointerCapture(e.pointerId))return;if(!dragging&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){dragging=true;const r=card.getBoundingClientRect();ghost=card.cloneNode(true);ghost.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:99;opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.5);transform:rotate(-2deg)`;document.body.appendChild(ghost);card.style.opacity=.3}
+      card.addEventListener('pointermove',e=>{if(!card.hasPointerCapture||!card.hasPointerCapture(e.pointerId))return;if(!dragging&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){dragging=true;const r=card.getBoundingClientRect();ghost=card.cloneNode(true);ghost.classList.add('tlghost');ghost.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:99;opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.5);transform:rotate(-2deg)`;document.body.appendChild(ghost);card.style.opacity=.3}
         if(dragging){const r=card.getBoundingClientRect();ghost.style.left=(r.left+e.clientX-sx)+'px';ghost.style.top=(r.top+e.clientY-sy)+'px';screen.querySelectorAll('.tlslot').forEach(sl=>{const q=sl.getBoundingClientRect();sl.classList.toggle('over',e.clientX>q.left&&e.clientX<q.right&&e.clientY>q.top&&e.clientY<q.bottom)})}});
-      const end=e=>{if(!dragging)return;dragging=false;ghost&&ghost.remove();ghost=null;card.style.opacity='';let hit=null;screen.querySelectorAll('.tlslot').forEach(sl=>{const q=sl.getBoundingClientRect();if(e.clientX>q.left&&e.clientX<q.right&&e.clientY>q.top&&e.clientY<q.bottom)hit=sl.dataset.s;sl.classList.remove('over')});
+      const end=e=>{document.querySelectorAll('.tlghost').forEach(g=>g.remove());if(!dragging){ghost=null;return}dragging=false;ghost=null;card.style.opacity='';let hit=null;screen.querySelectorAll('.tlslot').forEach(sl=>{const q=sl.getBoundingClientRect();if(e.clientX>q.left&&e.clientX<q.right&&e.clientY>q.top&&e.clientY<q.bottom)hit=sl.dataset.s;sl.classList.remove('over')});
         if(hit){place[card.dataset.c]=hit;sel=null;SND.tap();paint()}card.addEventListener('click',ev=>{ev.stopImmediatePropagation()},{capture:true,once:true})};
-      card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);card.style.touchAction='none'});
+      card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);card.addEventListener('lostpointercapture',e=>{if(dragging)end(e)});card.style.touchAction='none'});
     screen.querySelectorAll('.tlslot').forEach(b=>b.onclick=()=>{if(!sel)return toast('Pick a card first','Tap one of the cards under “What you know”.');place[sel]=b.dataset.s;sel=null;SND.tap();paint()});
     $('#tck').onclick=async()=>{
       if(Object.keys(place).length<CARDS.length)return toast('Not finished','Place every card on the timeline first.');
