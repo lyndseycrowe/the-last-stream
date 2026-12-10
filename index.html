@@ -469,7 +469,7 @@ function lockScreen(items,onUnlock){
 function home(){
   S.stage='home';SND.stop('steps');SND.stop('gravel');
   const keys=['messages','weather','maps','photos','notes','calendar','glimpse','mail','browser','ride','blog','settings'].concat(APPS.caseboard.hidden?[]:['caseboard']).concat(APPS.junphone.hidden?[]:['junphone']);
-  const ai=k=>`<button class="ai${k==='caseboard'&&S.flags.newCase?' new':''}" type="button" data-k="${k}">${icon(k)}${S.badges[k]?`<span class="bd">${S.badges[k]}</span>`:''}<span class="lb">${APPS[k].n}</span></button>`;
+  const ai=k=>`<button class="ai${k==='caseboard'&&S.flags.newCase?' new':''}" type="button" data-k="${k}">${icon(k)}${(k==='messages'?msgUnread():S.badges[k])?`<span class="bd">${k==='messages'?msgUnread():S.badges[k]}</span>`:''}<span class="lb">${APPS[k].n}</span></button>`;
   screen.innerHTML=`<div class="home"><div class="bgimg" style="background-image:url(${A('home_bg2')})"></div>
   <div class="grid"><button class="widget" type="button" data-k="weather"><span style="font-size:13px;font-weight:600">Pine Hollow</span><span class="t">41°</span><span style="font-size:13px">Fog · advisory until 9 AM</span></button>
   ${keys.slice(1).map(ai).join('')}</div>
@@ -477,6 +477,7 @@ function home(){
   S.flags.newCase=false;
   screen.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openApp(b.dataset.k));
 }
+function msgUnread(){try{return Object.values(THREADS).reduce((a,t)=>a+(t&&t.unread?(+t.unread||1):0),0)}catch(e){return 0}}
 function openApp(k){S.opened.add(k);delete S.badges[k];if(S.notifs){S.notifs=S.notifs.filter(n=>n.app!==k||n.onTap);updBell()}APPS[k].open()}
 
 /* ---------- SANDBOX APPS ---------- */
@@ -493,8 +494,8 @@ function messagesApp(){
   const ids=[...(THREADS.rachel?['rachel']:[]),...(THREADS.eli?['eli']:[]),'dev','mom','study','sam','grandpa','dentist','pizza'];
   const rows=ids.map(id=>{const t=THREADS[id];const last=t.replied?[ 'you',t.ans]:t.msgs[t.msgs.length-1];return [id,t.name,(t.group&&last[2]&&!t.replied?last[2]+': ':'')+(last[1]||'Photo'),t.tm,t.col]});
   if(S.flags.coleText)rows.unshift(['cole','Deputy Cole','Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂',S.ep===2?'Yesterday':'now','#5e6650']);
-  if(S.ep===2){const L=S.tessLog;rows.unshift(['tess','Tess Morales',L&&L.length?L[L.length-1].html.replace(/<[^>]+>/g,''):(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell u something about wednesday night. not over text'),S.date&&S.date.startsWith('Friday')?'Yesterday':'10:12 PM','#7a5cc7'])}
-  if(S.ep===3){const L=S.tessLog||[];const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',S.flags.tessAsk&&!S.flags.tessSecretDone?'can i ask u something':last?last.html.replace(/<[^>]+>/g,''):'i signed u up for the search. figured u’d want to be there',S.flags.tessAsk?'1:20 PM':'Yesterday','#7a5cc7'])}
+  if(S.ep===2){const L=S.tessLog;rows.unshift(['tess','Tess Morales',L&&L.length?L[L.length-1].html.replace(/<[^>]+>/g,''):(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell you something about wednesday night. not over text'),S.date&&S.date.startsWith('Friday')?'Yesterday':'10:12 PM','#7a5cc7'])}
+  if(S.ep===3){const L=S.tessLog||[];const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',S.flags.tessAsk&&!S.flags.tessSecretDone?'can i ask you something':last?last.html.replace(/<[^>]+>/g,''):'i signed you up for the search. figured you’d want to be there',S.flags.tessAsk?'1:20 PM':'Yesterday','#7a5cc7'])}
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Messages</h3></div><div class="scroll">${rows.map(r=>`<button class="row" type="button" data-t="${r[0]}">${(THREADS[r[0]]&&THREADS[r[0]].unread)||(r[0]==='cole'&&!S.flags.coleRead)||(r[0]==='tess'&&(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone):!S.flags.tessOpen))?'<span class="dot"></span>':'<span style="width:10px"></span>'}${r[0]==='tess'?`<img class="av" src="${A('tess_pfp')}" alt="">`:r[0]==='cole'?`<img class="av" src="${A('cole_smile')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${r[4]}">${esc(r[1][0]==='('?'#':r[1][0])}</span>`}<span class="tx"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}</div>`);
   $('#bk').onclick=home;
   screen.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='cole'?(S.flags.coleRead=1,coleThread()):b.dataset.t==='tess'?(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone?tessSecret():tessRead()):tessOpenChat()):(b.dataset.t==='dev'&&S.flags.devPending)?devTexts():(b.dataset.t==='dev'&&S.ep===4&&(S.flags.dev4===1||S.flags.dev4===3))?devEp4():smsThread(b.dataset.t));
@@ -528,11 +529,12 @@ const MAPPOI={ // x,y in map units (100 x 180)
   hale:{x:80,y:126,c:'#8a5cc7',g:'home',n:'The Hales’ house · Maple Ct',d:'Juniper’s house. Eli, Rachel and Mark live here.'},
   tess:{x:17,y:112,c:'#8a5cc7',g:'home',n:'The Morales house',d:'Tess lives here, on the west side.'},
   church:{x:30,y:126,c:'#4a78c2',g:'cross',n:'St. Brendan’s',d:'Bells at noon.'},
-  lighthouse:{x:7,y:100,c:'#c9a24a',g:'light',n:'Harbor Lighthouse',d:'The foghorn sounds all night when it’s foggy.'},
+  lighthouse:{x:7,y:100,c:'#c9a24a',g:'light',n:'Harbor Lighthouse',d:'The foghorn sounds all night when it’s foggy. It carries over the water, so it’s loudest on the west side: the lake shore and Ridge Road. You can barely hear it on the east side of town.'},
   lookout:{x:30,y:14,c:'#3e8a5a',g:'bino',n:'Ridge Road Lookout',d:'Scenic overlook. Ridge Road keeps going over the top and comes back down to Maple Ct. No streetlights the whole way.'},
   camp:{x:80,y:36,c:'#3e8a5a',g:'tent',n:'Camp Wren',d:'Summer camp. Closed for the season.'},
-  farm:{x:76,y:62,c:'#3e8a5a',g:'barn',n:'Pruitt Farm',d:'Cattle. Their herd grazes the hills all along Ridge Road.'},
-  lakeshore:{x:62,y:116,c:'#5b6b85',g:'lamp',n:'Lakeshore Drive',d:'Lit the whole way. The quick way from the west side to Maple Ct.'},
+  farm:{x:76,y:62,c:'#3e8a5a',g:'barn',n:'Pruitt Farm',d:'Cattle. Their herd grazes the hills all along Ridge Road. There’s one metal cattle grate on Ridge Road, built where the creek runs under the road, to keep the herd from wandering.'},
+  creek:{x:36,y:24,c:'#3d6d99',g:'drop',n:'Wren Creek',d:'Runs out of the hills toward the lake. Loud after rain. Ridge Road is the only road that crosses it.'},
+  lakeshore:{x:62,y:116,c:'#5b6b85',g:'lamp',n:'Lakeshore Drive',d:'Lit the whole way. The quick way from the west side to Maple Ct. No creeks, no cattle grates.'},
   grate:{x:13.2,y:40.6,c:'#d64545',g:'grate'}
 };
 const MAPG={
@@ -548,6 +550,7 @@ const MAPG={
   tent:'<path d="M-2 1.8L0-1.8 2 1.8z" fill="#fff"/><path d="M0 1.8L-.5.5h1z" fill="currentColor"/>',
   barn:'<path d="M-2 2V-.4L0-1.9 2-.4V2z" fill="#fff"/><path d="M-.8 2V.4h1.6V2M-.8.4l1.6 1.6M.8.4L-.8 2" stroke="currentColor" stroke-width=".25" fill="none"/>',
   lamp:'<path d="M-.2 2v-3.2h1.2" stroke="#fff" stroke-width=".4" fill="none"/><circle cx="1.1" cy="-.9" r=".55" fill="#ffe08a"/>',
+  drop:'<path d="M0-2C1.2-.4 1.6.4 1.6 1a1.6 1.6 0 0 1-3.2 0C-1.6.4-1.2-.4 0-2z" fill="#fff"/>',
   grate:'<rect x="-2" y="-1.3" width="4" height="2.6" fill="#fff"/><path d="M-1.4-1.3v2.6M-.5-1.3v2.6M.4-1.3v2.6M1.3-1.3v2.6" stroke="currentColor" stroke-width=".35"/>'
 };
 function mapSVG(show,pick){
@@ -557,7 +560,7 @@ function mapSVG(show,pick){
   let H='';[[24,120],[27,122],[21,124],[34,120],[38,122],[70,122],[73,124],[76,121],[84,121],[86,124],[66,126],[15,152],[17,155],[23,153],[26,151],[12,158],[28,160],[44,158],[48,160],[66,160],[70,162],[80,158],[84,162],[88,140],[90,145]].forEach(([x,y])=>H+=house(x,y));
   let B='';[[6,112],[11,116],[4,121]].forEach(([x,y])=>B+=`<path d="M${x-1.4} ${y}h2.8l-.6 .9h-1.6z" fill="#9fb3c9"/><path d="M${x} ${y}v-1.6l1 1.2z" fill="#dfe8f2"/>`);
     const _info=k=>k==='home'?PLACES.home:k==='grate'?PLACES.grate:k==='library'&&S.ep>=2?{...MAPPOI.library,d:S.ep===3&&!S.flags.partyDone?'Search party check-in, 9:00 AM. Organizer: Dep. C. Reyes.':S.flags.partyDone?'The search party left from here this morning.':'Search party for Juniper meets here Saturday at 9 AM.'}:MAPPOI[k];
-  const lbl=k=>({home:'Home',main:'Diner',gas:'Gas & Go',library:'Library',sheriff:'Sheriff',school:'High school',hale:'Hales’',tess:'Morales',church:'Church',lighthouse:'Lighthouse',lookout:'Lookout',camp:'Camp Wren',farm:'Pruitt Farm',lakeshore:'Lakeshore Dr',grate:'Cattle grate'})[k];
+  const lbl=k=>({home:'Home',main:'Diner',gas:'Gas & Go',library:'Library',sheriff:'Sheriff',school:'High school',hale:'Hales’',tess:'Morales',church:'Church',lighthouse:'Lighthouse',lookout:'Lookout',camp:'Camp Wren',farm:'Pruitt Farm',lakeshore:'Lakeshore Dr',grate:'Cattle grate',creek:'Wren Creek'})[k];
   return `<svg viewBox="0 0 100 180" style="position:relative;inset:auto;width:100%;height:auto;display:block" role="img" aria-label="Map of Pine Hollow">
     <rect width="100" height="180" fill="#1b2620"/>
     <path d="M0 0h100v60c-14 4-30-2-44 4C40 70 24 66 10 72L0 74z" fill="#17221b"/>
@@ -604,6 +607,7 @@ function mapsApp(){
   $('#bk').onclick=home;
   const open=k=>{const old=document.querySelector('.mapcard');old&&old.remove();screen.querySelectorAll('.poi').forEach(g=>g.querySelector('.pb').setAttribute('r',g.dataset.p===k?3.8:3));
     const p=info(k);const c=document.createElement('div');c.className='mapcard';
+    if(['lighthouse','creek','farm'].includes(k)){S.flags.mapSeen=S.flags.mapSeen||{};S.flags.mapSeen[k]=1;if(S.ep>=2&&S.flags.mapSeen.lighthouse&&S.flags.mapSeen.creek&&S.flags.mapSeen.farm&&!S.ev.mapspot)setTimeout(()=>addEv('mapspot','The only place you’d hear all three','Foghorn: loudest on the west side and along Ridge Road. Running water: Wren Creek, and Ridge Road is the only road that crosses it. A metal grate: Ridge Road’s one cattle grate, right where the creek runs under it.'),900)}
     c.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><svg viewBox="-4 -4 8 8" width="34" height="34" style="color:${MAPPOI[k].c};flex:none"><circle r="3.6" fill="${MAPPOI[k].c}"/>${MAPG[MAPPOI[k].g]}</svg><div><b>${p.n}</b><div class="sys" style="text-align:left;font-size:13px">${p.d}</div></div></div>${(p.go&&!S.flags.found)||(k==='library'&&S.ep===3&&!S.flags.partyDone)?'<button class="btn alt c" type="button" id="goB" style="margin-top:10px;width:100%">Go there</button>':''}`;
     screen.appendChild(c);const g=c.querySelector('#goB');g&&(g.onclick=k==='library'?goParty:goGrate)};
   screen.querySelectorAll('.poi').forEach(g=>{g.onclick=()=>{SND.tap();open(g.dataset.p)};g.onkeydown=e=>{if(e.key==='Enter')open(g.dataset.p)}});
@@ -616,7 +620,7 @@ function photosApp(){
   screen.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=ph[b.dataset.i];zoomView(A(p[0]),p[1])});
 }
 function notesApp(){
-  const notes=[['DRAFT: what actually happened in Ohio','DRAFT: what actually happened in Ohio\n(not posted)\n\nEveryone keeps asking for an update. Honest answer: the police did the real work. I just noticed her bus pass was used at 4:10 the day she “ran away,” and the bus she’d have needed didn’t run on Sundays. Nobody had checked.\n\nLesson: the boring details are where the lie is.'],['Stream ideas for Juni','- rank the puzzles in Hollow Pines\n- “chat solves a cold case” night??\n- ghost story from the lighthouse'],['Midterm','CRIM 210\n- chain of custody\n- witness reliability (people fill gaps with what they expect)\n- Locard: every contact leaves a trace']];
+  const notes=[['DRAFT: what actually happened in Ohio','DRAFT: what actually happened in Ohio\n(not posted)\n\nEveryone keeps asking for an update. Honest answer: the police did the real work. I just noticed her bus pass was used at 4:10 the day she “ran away,” and the bus she’d have needed didn’t run on Sundays. Nobody had checked.\n\nLesson: the boring details are where the lie is.'],['Midterm','CRIM 210\n- chain of custody\n- witness reliability (people fill gaps with what they expect)\n- Locard: every contact leaves a trace']];
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3>Notes</h3></div><div class="scroll">${notes.map((n,i)=>`<button class="row" type="button" data-i="${i}"><span class="tx"><b>${n[0]}</b><small>${esc(n[1].split('\n').filter(Boolean).slice(1,2).join(''))}</small></span></button>`).join('')}</div>`);
   $('#bk').onclick=home;
   screen.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const n=notes[b.dataset.i];frame(`<div class="top"><button class="back" type="button" id="bk">‹ Notes</button><h3></h3></div><div class="note">${esc(n[1])}</div>`);$('#bk').onclick=notesApp});
@@ -743,10 +747,11 @@ function flickerApp(tab){
     <div class="row"><span class="av" style="display:flex;align-items:center;justify-content:center;background:#1d3d34;font-weight:700">M</span><span class="tx"><b>midnight.mysteries</b><small>Offline · last live yesterday</small></span></div>`;
   }else if(tab==='inbox'){
     const rows=[['juni','juniperlive','HOW did u solve the clock puzzle before me','Oct 3']];
-    if(S.flags.lowtideDone)rows.unshift(['low','lowtide__ (account deactivated)','don’t tell anyone where you got this','8:03 AM']);
+    if(S.flags.lowtideDone||(S.ev.lowtide&&!S.flags.dmPending))rows.unshift(['low','lowtide__ (account deactivated)','don’t tell anyone where you got this','8:03 AM']);
     if(S.flags.eli)rows.unshift(['eli','eli_h','Juniper’s brother','today']);
+    if(S.flags.lt2)rows.unshift(['lt2','lowtide_2',S.flags.lt2Read?'don’t let anyone see it.':'● it just came back on…','now']);
     if(S.flags.dmPending)rows.unshift(['req','Message request · @lowtide__','you were there. you saw the lights.','8:03 AM']);
-    body=`<div style="padding:14px 14px 4px;font-weight:700">Messages</div>${rows.map(r=>`<button class="row" type="button" data-dm="${r[0]}">${r[0]==='req'||r[0]==='low'?'<span class="av" style="background:#33405a"></span>':`<img class="av" src="${A(r[0]==='eli'?'eli_pfp':'jun_pfp')}" alt="">`}<span class="tx"><b>${r[1]}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}`;
+    body=`<div style="padding:14px 14px 4px;font-weight:700">Messages</div>${rows.map(r=>`<button class="row" type="button" data-dm="${r[0]}">${r[0]==='req'||r[0]==='low'||r[0]==='lt2'?'<span class="av" style="background:#33405a"></span>':`<img class="av" src="${A(r[0]==='eli'?'eli_pfp':'jun_pfp')}" alt="">`}<span class="tx"><b>${r[1]}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}`;
   }else{
     body=`<div style="padding:18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:64px;height:64px;display:flex;align-items:center;justify-content:center;background:#3b6ea8;font-size:24px;font-weight:700">${esc((S.first||S.name||'?')[0].toUpperCase())}</span><div><b style="font-size:18px">${esc(S.first||'Your name')}</b><div class="sys" style="text-align:left">@${esc(S.name||'username')}</div><div class="sys" style="text-align:left">${esc(S.pron)}/${S.pron==='she'?'her':S.pron==='he'?'him':'them'}</div></div></div>
     <div style="font-style:italic;color:#cfd6e4">criminology student. my blog helped find a missing girl once. now i can’t stop.</div><button class="btn c" type="button" id="ep">Edit profile</button></div>`;
@@ -757,7 +762,7 @@ function flickerApp(tab){
   screen.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>flickerApp(b.dataset.tab));
   $('#ep')&&($('#ep').onclick=()=>profile().then(()=>flickerApp('me')));
   $('#jun')&&($('#jun').onclick=()=>junProfile());
-  screen.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{if(b.dataset.dm==='req')return dm();if(b.dataset.dm==='low')return lowRead();if(b.dataset.dm==='juni')oldDm();else if(S.flags.deduced&&!S.flags.keyDone)eli2();else eliReadOnly()});
+  screen.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{if(b.dataset.dm==='lt2')return lt2Open();if(b.dataset.dm==='req')return dm();if(b.dataset.dm==='low')return lowRead();if(b.dataset.dm==='juni')oldDm();else if(S.flags.deduced&&!S.flags.keyDone)eli2();else eliReadOnly()});
 }
 
 
@@ -782,11 +787,11 @@ function glimpseApp(){
     posts.push(['truecrimemitten',null,null,'Sun 8:02 AM','ok i was wrong about the farmer, he has receipts. but has anyone actually confirmed where the stepdad was?? 👀','hollowbird: someone spray painted their mailbox. this is getting gross',''])}
   if(S.ep>=4)posts.push(['amara.okafor',A('amara_pfp'),A('road'),'6:12 PM','three years this december. still no answers. if you know anything, anything at all, please 🕯️ #justicefordanny','pinehollowlocal: thinking of you and your family 💛','']);
   if(S.ep>=3&&S.flags.partyDone){posts.push(['lily.ann',null,A('ep3_party'),'2:15 PM','thank u to every single person who showed up this morning. we’re not stopping 💛 #findjuni','maddie.k: so many people came 🥺','']);
-    posts.push(['pinehollowlocal',null,A('g_rain'),'1:40 PM','update from this morning’s search: volunteers covered Lakeshore Dr, the east side and Camp Wren road. nothing found yet. second search planned next weekend.','tess.morales: thank u everyone','tr'])}
+    posts.push(['pinehollowlocal',null,A('g_rain'),'1:40 PM','update from this morning’s search: volunteers covered Lakeshore Dr, the east side and Camp Wren road. nothing found yet. second search planned next weekend.','tess.morales: thank you everyone','tr'])}
   if(S.ep>=3){posts.push(['truecrimemitten',null,null,'Sat 4:02 PM','UPDATE: the farmer on ridge rd (the “lost dog” guy) was driving around the exact spot her stream cut out. at night. twice. his dog was “missing” the same night she was. just saying.','hollowbird: the dog thing is SO convenient','tr']);
     posts.push(['user_kel',null,null,'Sat 11:30 AM','someone in her discord said she was talking to a guy from chicago. she ran off with him 100%','maddie.k: she doesn’t even have a discord. stop',''])}
   if(S.ep>=3)posts.push(['maddie.k',null,A('ep3_party'),'9:20 AM','so many people here 🧡 orange vests everywhere. come home juni','hollowbird: we’re here too','']);
-  if(S.ep>=2){posts.push(['pinehollowlocal',null,A('ep2_walk'),'Fri 11:14 AM','Sheriff’s Office says deputies searched Ridge Road this morning in the Juniper Hale case. Volunteers are asked to stay off Ridge Rd and meet at the library Saturday.','hollowbird: why ridge rd??','']);
+  if(S.ep>=2){posts.push(['pinehollowlocal',null,A('ep2_morning'),'Fri 11:14 AM','Sheriff’s Office says deputies searched Ridge Road this morning in the Juniper Hale case. Volunteers are asked to stay off Ridge Rd and meet at the library Saturday.','hollowbird: why ridge rd??','']);
     posts.push(['tess.morales',null,A('g_candle'),'Fri 8:30 PM','lit one for you. come home 🕯️','lily.ann: 💛💛','tr']);
     posts.push(['truecrimemitten',null,null,'Fri 2:10 PM','ok pine hollow. juniper hale thread. 1) the stepdad. no alibi, and she posted about his “rules” last month. 2) the ex. no alibi, “driving around alone.” 3) she ran. thoughts??','hollowbird: it’s always the stepdad. always','tr']);
     posts.push(['kev_irl',null,null,'Fri 6:40 PM','unpopular opinion but this is a stunt for views. she hit 40k followers like a week ago','tess.morales: delete this. right now','']);
@@ -971,17 +976,51 @@ async function goLive(rp){
 
 /* ---------- THE LONG NIGHT ---------- */
 async function night(){
-  setClock('12:04');S.stage='locked';
-  screen.innerHTML=`<div class="lock"><div class="bgimg" style="background-image:url(${A('lock')});filter:brightness(.8)"></div><div class="clock">12:04</div><div class="date">Thursday, October 29</div><div id="ll" style="position:relative;display:flex;flex-direction:column;gap:8px"></div><div id="ca" style="position:relative;margin-top:auto"></div></div>`;
-  const ll=$('#ll'), ca=$('#ca');ca.classList.add('nightcard');
-  const n=(app,t,title,body,img)=>{const d=document.createElement('div');d.className='ln';d.innerHTML=`${icon(app,30)}<span class="tx"><span class="ap"><span>${APPS[app].n}</span><span>${t}</span></span><b>${esc(title)}</b> ${esc(body)}${img?`<img src="${img}" alt="" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:6px;display:block">`:''}</span>`;ll.prepend(d)};
-  await sleep(800);
-  const r=await choose(ca,['Call the sheriff’s tip line','Not yet. Maybe it’s a bit.'],'You can’t stop staring at your phone.');S.flags.reported=r===0;
-  if(r===0)n('phone','12:06 AM','Pine Hollow Sheriff’s Dept.','Call ended · 2 min');
-  await sleep(2600);setClock('12:31');n('messages','12:31 AM','Sam','did juni’s stream just cut out?? that was creepy. u ok?');{const t=THREADS.sam;if(t.replied){t.msgs.push(['you',t.replied],['them',t.ans]);t.replied=null}t.reply=null;t.msgs.push(['them','did juni’s stream just cut out?? that was creepy. u ok?']);t.unread=1;t.tm='12:31 AM'}
-  await sleep(3200);setClock('2:11');n('messages','2:11 AM','CRIM 210 study grp','Priya: wait did anyone else see juni’s stream??');
-  await sleep(2600);n('news','2:12 AM','Pine Hollow Ledger','Sheriff’s Office to honor Deputy Cole Reyes with Community Service Award Friday',A('news_sheriff'));
-  await sleep(1500);await tapTo(ca,'Put your phone down','alt c');
+  S.stage='locked';const NL=[];let ll,ca;
+  const lockNight=(t)=>{setClock(t);S.stage='locked';screen.innerHTML=`<div class="lock"><div class="bgimg" style="background-image:url(${A('lock')});filter:brightness(.8)"></div><div class="clock">${t}</div><div class="date">Thursday, October 29</div><div id="ll" style="position:relative;display:flex;flex-direction:column;gap:8px;max-height:52%;overflow:hidden"></div><div id="ca" style="position:relative;margin-top:auto"></div></div>`;ll=$('#ll');ca=$('#ca');ca.classList.add('nightcard');NL.forEach(x=>put(x))};
+  const put=([app,t,title,body,img])=>{const d=document.createElement('div');d.className='ln';d.innerHTML=`${icon(app,30)}<span class="tx"><span class="ap"><span>${APPS[app].n}</span><span>${t}</span></span><b>${esc(title)}</b> ${esc(body)}${img?`<img src="${img}" alt="" style="width:100%;height:100px;object-fit:cover;border-radius:10px;margin-top:6px;display:block">`:''}</span>`;ll.prepend(d)};
+  const n=(...a)=>{NL.push(a);put(a)};
+  lockNight('12:04');await sleep(800);
+  await choose(ca,['Message Juni'],'Her stream just died. You can’t stop staring at your phone.');
+  { S.stage='app';const t=thread('juniperlive',A('jun_pfp'),'Flicker · message');
+    t.sys('Thursday 12:05 AM');
+    const o=['juni are you ok??','that car. are you okay?? please text back'];const k=await t.ask(o,'Message Juni:');t.you(o[k]);
+    await sleep(900);t.sys('Delivered');await sleep(2600);
+    t.sys('12:09 AM');const o2=['juni?','you there?'];const k2=await t.ask(o2,'Message Juni:');t.you(o2[k2]);
+    await sleep(900);t.sys('Delivered');S.flags.juniDM=[o[k],o2[k2]];
+    await sleep(1600);await t.next() }
+  lockNight('12:11');await sleep(600);
+  const r=await choose(ca,['Call the sheriff’s tip line','Not yet. Maybe she just lost signal.'],'She hasn’t read either message.');S.flags.reported=r===0;
+  if(r===0)n('phone','12:13 AM','Pine Hollow Sheriff’s Dept.','Call ended · 2 min');
+  await sleep(1800);setClock('12:31');n('messages','12:31 AM','Sam','did juni’s stream just cut out?? that was creepy. u ok?');
+  await sleep(900);await choose(ca,['Reply to Sam'],'');
+  { S.stage='app';const th=THREADS.sam;if(th.replied){th.msgs.push(['you',th.replied],['them',th.ans]);th.replied=null}th.reply=null;
+    const t=thread('Sam',null,'mobile');withHistory(t,threadHist(th),'Thursday 12:31 AM');
+    t.now('did juni’s stream just cut out?? that was creepy. u ok?');
+    const o=['a car up ahead turned its lights off right before it cut','idk. she’s not reading my messages'];const k=await t.ask(o,'Reply:');t.you(o[k]);
+    await t.them(k===0?'ok that’s actually terrifying':'she’s probably just somewhere with no signal',1500);
+    await t.them(k===0?'maybe it was just someone pulling over?? she’s probably fine':'that road is all trees. no bars',1700);
+    await t.them('she’ll post something in the morning. she always does',1800);
+    const o2=['yeah. probably.','i hope so'];const k2=await t.ask(o2,'Reply:');t.you(o2[k2]);
+    await t.them('go to sleep detective 💤',1300);
+    th.msgs.push(['them','did juni’s stream just cut out?? that was creepy. u ok?'],['you',o[k]],['them',k===0?'ok that’s actually terrifying':'she’s probably just somewhere with no signal'],['them','she’ll post something in the morning. she always does'],['you',o2[k2]],['them','go to sleep detective 💤']);th.unread=0;th.tm='12:34 AM';
+    await t.next() }
+  lockNight('1:52');
+  await sleep(700);n('flicker','1:52 AM','tess.morales','commented on juniperlive’s stream: juni answer ur phone. please');
+  await sleep(1800);setClock('2:11');n('messages','2:11 AM','CRIM 210 study grp','Priya: wait did anyone else see juni’s stream??');
+  await sleep(1800);n('news','2:12 AM','Pine Hollow Ledger','Sheriff’s Office to honor Deputy Cole Reyes with Community Service Award Friday',A('news_sheriff'));
+  await sleep(1500);await choose(ca,['Check Juni’s stream page'],'You can’t sleep.');
+  S.stage='app';
+  frame(`<div class="top"><img class="av" src="${A('jun_pfp')}" alt=""><div style="flex:1"><b>juniperlive</b><div class="sys" style="text-align:left">Offline · last live 11:58 PM</div></div></div>
+  <div class="scroll" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:14px">
+   <div class="evc"><small style="color:var(--quiet)">night walk, come hang · ended 11:58 PM</small><b>Stream ended unexpectedly</b></div>
+   <div class="sys" style="text-align:left">COMMENTS · newest first</div>
+   ${[['tess.morales','1:52 AM','juni answer ur phone. please'],['NightOwl_88','1:30 AM','has anyone heard from her??? like anyone'],['maddie.k','1:12 AM','her location’s off. she never turns her location off'],['user_kel','12:50 AM','probably just lost signal on that road lol'],['tess.morales','12:20 AM','this isn’t funny juni. call me'],['NightOwl_88','12:01 AM','juni??']].map(([u,t,m])=>`<div><b style="color:var(--blue)">${u}</b> <span class="sys">${t}</span><div>${esc(m)}</div></div>`).join('')}
+   <div class="sys" style="text-align:left;margin-top:6px">YOUR MESSAGES TO JUNI</div>
+   <div class="evc"><small>${esc((S.flags.juniDM||['juni are you ok??','juni?']).join(' · '))}</small><b style="font-size:14px">Delivered · not seen</b></div>
+  </div><div id="ca" style="padding:10px 14px 18px"></div>`);
+  await sleep(2400);await tapTo($('#ca'),'Put your phone down','alt c');
+  lockNight('2:14');
   const bg=screen.querySelector('.bgimg');
   const tl=document.createElement('div');tl.className='titledrop';tl.style.cssText='background:#000;justify-content:center;align-items:center;text-align:center;padding:0;animation:fade .45s';
   tl.innerHTML='<div style="font:300 76px Inter;letter-spacing:-2px;color:#fff;font-family:Inter" id="tlc">2:14</div><div style="font-family:Fraunces,serif;font-size:20px;color:#cfd6e4;margin-top:8px">6 hours later…</div>';phone.appendChild(tl);
@@ -998,7 +1037,7 @@ async function firstLook(){
   frame(`<div class="top"><button class="back" type="button" id="bkf">‹ Glimpse</button><img class="av" src="${A('jun_pfp')}" alt=""><div style="flex:1"><b>juniper.hale</b><div class="sys" style="text-align:left">8:00 AM · 🌙</div></div></div>
   <div class="pframe"><img src="${A('bedroom')}" alt="Juniper's bedroom at dusk"></div>
   <div class="scroll" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="sys" style="text-align:left">2,418 comments</div>
-  <div>${pav('maddie.k',26)} ${ptag('maddie.k')} wait she’s home?? thank god 😭</div><div><b style="color:var(--blue)">user_kel</b> ur stream cut off last night and now just a pic? say something juni</div><div><b style="color:var(--blue)">pinehollowlocal</b> there was a cop car outside the hale house this morning. anyone know what’s going on?</div><div>${pav('sk8rgrl_04',26)} ${ptag('sk8rgrl_04')} why post this and not explain what happened</div><div><b style="color:var(--blue)">truecrime_tay</b> this is so creepy. why is nobody in the photo</div></div>`);
+  <div>${pav('maddie.k',26)} ${ptag('maddie.k')} wait she’s home?? thank god 😭</div><div>${pav('tess.morales',26)} ${ptag('tess.morales')} juni CALL ME. nobody has heard from you since last night</div><div><b style="color:var(--blue)">user_kel</b> ur stream cut off last night and now just a pic? say something juni</div><div><b style="color:var(--blue)">pinehollowlocal</b> there was a cop car outside the hale house this morning. anyone know what’s going on?</div><div>${pav('sk8rgrl_04',26)} ${ptag('sk8rgrl_04')} why post this and not explain what happened</div><div><b style="color:var(--blue)">truecrime_tay</b> this is so creepy. why is nobody in the photo</div></div>`);
   $('#bkf').onclick=()=>glimpseApp();S.curApp='glimpse:post';
   if(S.flags.dmShown)return;S.flags.dmShown=true;S.flags.dmPending=true;
   await sleep(4200);setClock('8:03');
@@ -1027,18 +1066,18 @@ function thread(name,pic,sub,back){
 }
 function withHistory(t,hist,sep){hist.forEach(e=>t.log.push(e));if(sep)t.log.push({sys:sep});t.restore()}
 function threadHist(th){const h=[];th.msgs.forEach(m=>h.push({cls:m[0]==='you'?'you':'them',html:esc(m[1]||'')}));if(th.replied){h.push({cls:'you',html:esc(th.replied)});if(th.ans)h.push({cls:'them',html:esc(th.ans)})}return h}
-const LOW=['you were there. you saw the lights.','ur the detective. ur blog found that girl in ohio','she didn’t run away. and that photo isn’t what everyone thinks it is','her password is the same for everything. moonwalk1207','talk to her brother eli. he’s scared. he knows more than he thinks','don’t tell anyone where you got this'];
+const LOW=['you were there. you saw the lights.','ur the detective. ur blog found that girl in ohio','she didn’t run away. and that photo isn’t what everyone thinks it is','she uses the same password for everything. moonwalk1207','talk to her brother eli. he’s scared. he knows more than he thinks','don’t tell anyone where you got this'];
 async function dm(){
   if(S.ep>=4&&S.flags.ep4tell)return lowEp4();
   if(!S.flags.dmPending)return lowRead();
-  S.flags.dmPending=false;busy(true);S.stage='app';$('#banners').innerHTML='';
+  busy(true);S.stage='app';$('#banners').innerHTML='';
   const t=thread('lowtide__',null,'No photo · 0 posts · 1 follower');
   t.now(LOW[0]);await sleep(900);
   for(const l of LOW.slice(1))await t.them(l);
   S.ev.lowtide={title:'DM from @lowtide__',desc:'Says she didn’t run away. Gave her password and pointed you to Eli.'};
   const o=['who is this?','is she okay??'];const i=await t.ask(o,'Reply:');t.you(o[i]);S.flags.lowReply=o[i];
   await t.them('i can’t say more. not yet.',1400);await sleep(700);t.sys('lowtide__ deactivated their account.');
-  S.flags.lowtideDone=true;S.goal='eli';busy(false);
+  S.flags.lowtideDone=true;S.flags.dmPending=false;S.goal='eli';busy(false);
   t.mf.innerHTML='<div class="fakeinput">This account no longer exists.</div>';
   const top=screen.querySelector('.top');top.insertAdjacentHTML('afterbegin','<button class="back" type="button" id="bkl">‹ Inbox</button>');$('#bkl').onclick=()=>flickerApp('inbox');
   await sleep(900);toast('New goal: find a way to contact Eli','Tap Goals at the top for hints.',5500);updStuck();
@@ -1074,9 +1113,14 @@ async function eli(){
   const y=['I don’t think she ran away.','I saw something on her stream. I can’t stop thinking about it.'];const yi=await t.ask(y,'Reply:');t.you(y[yi]);
   t.sys('Eli is typing…');await sleep(3200);
   await t.them(yi===0?'neither do i':'me either',1400);
+  await t.them('she never came home last night. she’s not answering anyone. not me, not my mom, not tess');
   await t.them('my mom called the cops this morning. a deputy came and looked at her room for like 10 min');await t.them('he said she probably just ran off and to give it a day. my mom just keeps saying let them do their job');
   await t.them('and that photo posted from inside her room. door was locked. nobody was in there');S.ev.locked={title:'Her room was locked and empty',desc:'Eli: when the photo posted, her door was locked and nobody was in there.'};
-  await t.them('if ur actually going to look for her i’ll help. dont tell my mom or mark');
+  await t.them('if ur actually going to look for her i’ll help',1500);
+  await t.them('ask tess. her best friend. tess knows everything about her. here’s her number',2200);t.sys('Eli shared a contact: Tess Morales');
+  await t.them('my stepdad mark keeps saying she ran off cuz they had a fight monday. he won’t tell u anything but here’s his number too',2600);t.sys('Eli shared a contact: Mark Dunn');
+  await t.them('and her ex noah. they broke up like a month ago. i don’t have his number',2000);
+  await t.them('just dont tell my mom or mark i’m talking to u',1600);
   const d=await t.ask(['I’ll find out what happened to her.'],'');t.you('I’ll find out what happened to her.');
   await t.them('ok',900);await sleep(2000);S.goal='photo';
   openCase();
@@ -1118,7 +1162,6 @@ async function incomingCole(){
   }
   const f=await ask('One more thing. If anyone sends you anything of hers, videos, files, whatever, pass it to me, okay? That stuff ends up online and it just makes things harder on her family.',['Okay, I will.','Actually, I might have something.','Why? What are you looking for?'],'Your answer:');S.flags.coleFiles='ABC'[f];
   const pre=['Appreciate it.','Yeah? Send it my way when you can. Don’t post it anywhere, okay?','Ha. Nothing specific. Just covering bases. You’d be surprised what kids put online.'][f];
-  if(f===2)toast('Badge: Gut Feeling','Something about that answer felt off.',4500);
   await ask(pre+' And hey, I read your blog. The Ohio thing? Good stuff. I know you mean well, but this one’s real people. Leave it to us, okay?',['Sure.','We’ll see.']);
   await say('Alright. My cell’s in your contacts if you think of anything. Take care.');
   clearInterval(clk);
@@ -1136,6 +1179,7 @@ function waitAway(t,mins,label,note){return new Promise(res=>{
     const tm=document.createElement('div');tm.className='timer';tm.innerHTML=`<div class="sys" style="text-align:left">${esc(label)}</div><div class="big" data-wait>${fmtWait()}</div><div class="sys" style="text-align:left">You can leave this chat. You’ll get a notification. (Prototype: 1 minute passes every second.)</div><button class="btn alt c" type="button" data-coffee>☕ Grab a coffee to speed things up (you have ${S.coffee})</button>${adBtn()}`;
     t.ml.appendChild(tm);t.ml.scrollTop=1e6;tm.querySelector('[data-coffee]').onclick=drinkCoffee;bindAd(tm)};
   S.wait.card=card;card();
+  if(!screen.querySelector('.top .back')){const tp=screen.querySelector('.top');if(tp){tp.insertAdjacentHTML('afterbegin','<button class="back" type="button" id="wbk">‹</button>');$('#wbk').onclick=()=>{busy(false);home()}}}
   S.wait.iv=setInterval(()=>{if(!S.wait)return;S.wait.left--;document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=fmtWait());if(S.wait.left<=0)finishWait()},1000/speed);
 });}
 function adBtn(){const n=3-(S.adsToday||0);return n>0?`<button class="btn ghost" type="button" data-ad>▶ Watch a short ad · 5 minutes faster (${n} left today)</button>`:''}
@@ -1148,7 +1192,7 @@ function finishWait(){const w=S.wait;if(!w||w.done)return;w.done=true;clearInter
   const go=()=>{if(!S.wait)return;S.wait=null;w.t.restore();w.res()};
   S.wait.resume=go;
   if(S.curApp==='thread:'+w.who&&w.t.ml&&w.t.ml.isConnected){const tm=w.t.ml.querySelector('.timer');tm&&tm.remove();S.wait=null;busy(true);w.res();return}
-  banner(/eli_h|lowtide/.test(w.who)?'flicker':'messages',w.who,w.note||'New message',go,9000);
+  const show=()=>{if(!S.wait)return;if(document.querySelector('.call')||S.stage==='locked'){setTimeout(show,2500);return}banner(/eli_h|lowtide/.test(w.who)?'flicker':'messages',w.who,w.note||'New message',go,9000)};show();
   updStuck();
 }
 function drinkCoffee(){if(!S.wait||S.wait.done)return;if(S.coffee<1)return coffeeShop('You’re out of coffee.');S.coffee--;toast('☕ Caffeine kicked in','Time flew by.',2500);S.wait.left=0;document.querySelectorAll('[data-wait]').forEach(e=>e.textContent='0:00');finishWait();document.querySelector('.modal')&&document.querySelector('.modal').remove()}
@@ -1163,7 +1207,7 @@ function coffeeShop(why){
   m.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const v=b.dataset.buy;if(v==='pass'){S.casePass=1;S.coffee+=10;toast('Case Pass unlocked','Every episode opens right away. +10 coffees.',4000)}else{S.coffee+=+v;toast('+'+v+' ☕','You have '+S.coffee+' now.')}m.remove();S.wait&&S.wait.card&&S.wait.card()});
 }
 // Calls can't be "waited" inside, so a person ignoring you becomes a cooldown you can see in Goals.
-function cooldown(key,mins,label,done){S.cool=S.cool||{};S.cool[key]={left:mins,label,done};const iv=setInterval(()=>{const c=S.cool[key];if(!c){clearInterval(iv);return}c.left--;if(c.left<=0){delete S.cool[key];S.flags['cool_'+key]=1;clearInterval(iv);if(c.done)c.done();else banner('phone','Missed call',label.replace('Try ','').replace(' again soon.','')+' — try again now',null,6000)}},1000/speed)}
+function cooldown(key,mins,label,done){S.cool=S.cool||{};S.cool[key]={left:mins,label,done};const iv=setInterval(()=>{const c=S.cool[key];if(!c){clearInterval(iv);return}c.left--;{const el=document.getElementById('chgl');if(el&&key==='charge')el.textContent=c.left>0?'charging · '+c.left+' min left':'charged';}if(c.left<=0){delete S.cool[key];S.flags['cool_'+key]=1;clearInterval(iv);if(c.done)c.done();else banner('phone','Missed call',label.replace('Try ','').replace(' again soon.','')+' — try again now',null,6000)}},1000/speed)}
 
 /* ---------- STUCK? HINTS ---------- */
 const HINTS={
@@ -1184,32 +1228,35 @@ const HINTS={
  boat5:['The footprints lead toward the lake.','What’s down by the water?','Go to the Boathouse.'],
  party:['The search party meets at the library at 9:00. You’ll need a ride.','Open the Hop app (or Maps → Library → Go there).','In Hop, pick Pine Hollow Library and arrive by 9:00 AM.'],
  talk:['Talk to people before the groups head out. (Maps → Library takes you back to the group.)','Amara and Lily both have something to tell you. Cole is worth a chat too.','Talk to Amara (wait for the water line if you have to) and Lily, then head out.'],
- vod:['Amara said Danny died December 7th. Where else have you seen 12/07? (Her passcode, her stream ideas, her montage.) Put it all on the timeline.','Her montage says when VOD_001 was recorded. Amara told you what happened that night. Her photos show where.','Her first stream and Danny’s death both go on Dec 7, three years ago. The SUV goes in mid-October, her stream cutting out on Wed Oct 28, and finding her phone on Fri Oct 30.'],
+ vod:['Amara said Danny died December 7th. Where else have you seen 12/07? (Her passcode, her montage.) Put it all on the timeline.','Her montage says when VOD_001 was recorded. Amara told you what happened that night. Her photos show where.','Her first stream and Danny’s death both go on Dec 7, three years ago. The SUV goes in mid-October, her stream cutting out on Wed Oct 28, and finding her phone on Fri Oct 30.'],
  hid:['Read her mail in Cirrus. Then think about how that phone ended up in the grate.','Bags bought days early. A phone sealed against the water. An erase sent from her own account.','Use the Harbor Hardware receipt, “Juniper’s phone, sealed in a zip-top bag”, and “erased by another device on her account”. Answer: Juniper planned it.'],
- who:['Who could make an account on her phone, and get codes sent to her devices?','Think about everything lowtide could see and do that only Juniper could.','Use “12:31 AM: a new account, lowtide__”, “lowtide had her verification code”, and “lowtide could see her phone on Find My”. Answer: Juniper.'],
+ who:['Who could make an account on her phone, and get codes sent to her devices?','Think about everything lowtide could see and do that only Juniper could.','Use “12:31 AM: a new account, lowtide__”, “lowtide had her verification code”, and “lowtide could see her phone on Find My” (open lowtide_2’s message in your Flicker inbox). Answer: Juniper.'],
  camp:['If she’s alive, she needs somewhere no one goes.','Check her mail again. Somewhere closes for the season.','Open the Camp Wren email in her Cirrus mail and message lowtide from there.'],
  live:['Your phone keeps buzzing about something.','Juniper is live on Flicker right now.','Open Flicker in the dock at the bottom and tap juniperlive.'],
  eli:['Juniper’s little brother is probably connected to her online somewhere.','Look at who follows juniperlive, or who showed up in her chat last night.','Flicker → juniperlive → Followers → eli_h → Message.'],
  photo:['Look closely at her bedroom photo. What would someone running away take with them?','Check her bag, her desk drawer, and her corkboard.','Find the backpack, the wallet, and the concert ticket. Then tap “Make a deduction” in your notebook.'],
  how:['Nobody was in her room at 8 AM. So who posted it?','When was the photo actually taken? And what did Eli say about her room?','Use “Photo info: a scheduled post” and “Her room was locked and empty.” Then make the deduction.'],
+ alibis:['Mark, Tess and Noah all knew Juni. Where was each of them Wednesday night? Someone is lying.','Mark and Tess are in your Case Board’s People. Noah isn’t. Look for him in Juni’s Glimpse posts.','Call Mark. Call Tess (and have proof ready if her story doesn’t match the stream). Text Noah once you’ve found him.'],
  search:['Juniper knew something was coming. Did she leave anything else behind?','Look closely around her desk.','Tap the ring light in the bedroom photo.'],
  key:['Juniper left the note for someone close to her. Their name starts with T.','Look around her bedroom again. Her corkboard might help. So might the People on your Case Board.','Call Tess and present the sticky note.'],
  tank:['Tess can’t get into the Hale house. Who can?','Someone who lives there.','Case Board → Text Eli.'],
  tess2:['Tess said she’d tell you about that night.','Open her text and reply.','Messages → Tess Morales, then wait for her call.'],
- where:['Think about the last minutes of her stream. What could you hear?','Rewatch the Stream replay and pin what matters. Add what Tess saw.','Pin “Sounds before the cut” and “The long way”. Then on the map, mark where Ridge Road crosses the creek, and back it up with the dark SUV.'],
+ where:['Think about the last minutes of her stream. What could you hear, and where would you hear all of it at once?','Rewatch the Stream replay and pin what matters. Then read the notes on the Lighthouse, Wren Creek and Pruitt Farm in your Maps app.','Pin “Sounds before the cut” and “The long way”, read those three map notes to pin “The only place you’d hear all three”, then mark where Ridge Road crosses the creek.'],
  go:['You know where it ended. Now go.','Find the place on your map.','Maps → Cattle grate · Ridge Rd → Go there.'],
  find:['Sweep the light slowly. Look low.','Juniper walked over the grate right before the stream cut.','Look between the bars of the cattle grate.'],
- unlock:['Her phone is on your desk. Open your Case Board and step back to the desk.','It needs a 4-digit passcode. She reuses things. Check your Notes, and look through her cloud for a date that keeps coming up.','Her cloud password was moonwalk1207. Try 1207.'],
+ unlock:['Her phone is on your desk. Open your Case Board and step back to the desk.','It needs a 4-digit passcode. Her passcode is hiding inside something you already know.','Her cloud password was moonwalk1207. Try the numbers at the end.'],
  save:['You can only save three things before it’s erased.','Look for what can’t be found anywhere else.','The Location history and the Notes are worth saving.'],
  tess:['Something Juniper said on stream doesn’t match what Tess told you.','Rewatch the Stream replay around 11:20.','Pin the 11:20 moment in Stream replay, then call Tess and present it when she says she was home.'],
  cloud:['Someone already gave you a way into Juniper’s files. Reread lowtide’s message.','Open the Browser on your phone and tap Cirrus.','The password is moonwalk1207. Then watch for a message with the code.']
 };
+const alibiN=()=>(S.flags.markDone?1:0)+((S.flags.tessDone||S.flags.tessT)?1:0)+(S.flags.noahDone?1:0);
 function goalNow(){
   if(S.ep===5){if(S.flags.whoStage&&!S.flags.profCalled)return 'call5';if(S.stage==='app'&&S.flags.campAt&&!S.flags.foot)return 'camp5';if(S.flags.foot&&S.flags.campAt)return 'boat5';return null}
   if(!S.flags.inStream&&S.flags.live)return 'live';
   if(S.goal==='eli'&&!S.flags.eli)return 'eli';
   if(S.caseOpen&&!S.flags.ded1)return 'photo';
   if(S.flags.ded1&&!S.flags.deduced)return 'how';
+  if(S.ep===1&&S.flags.deduced&&alibiN()<3)return 'alibis';
   if(S.flags.deduced&&!S.ev.note)return 'search';
   if(S.flags.deduced&&!S.flags.tessT)return 'key';
   if(S.flags.tessT&&!S.flags.keyDone)return 'tank';
@@ -1274,7 +1321,7 @@ function caseBoard(){
     <button id="tpe" type="button" class="stk p" style="left:35.5%;top:67%;width:29%;${r(-2.5)}"><span class="ink t3">People</span><span class="ink t4">Eli – brother</span><span class="ink t4">Mark – stepdad</span><span class="ink t4">Tess – bestie</span>${S.flags.noahFound?'<span class="ink t4">Noah – ex</span>':''}</button>
     <button id="tc" type="button" class="stk b" style="left:67%;top:68.5%;width:28%;${r(-1.5)}"><span class="ink t3">Notes (${1+(S.notes||[]).length})</span><span class="ink t4">${(S.flags.cloudPw||S.flags.cloudIn)?'cloud pw ✓':'cloud pw: ____'}</span></button>
     
-  </div><div class="lamp"></div>${S.flags.found?`<button type="button" class="jph${S.flags.charged&&!S.flags.wiped?' on':''}" id="jph" aria-label="Juniper’s phone" style="left:615px;top:1290px"><span class="scr">${S.flags.wiped?'':S.flags.charged?'<i></i>':'<b>▯</b>'}</span><svg viewBox="0 0 100 200" class="crk"><path d="M62 70l-14 18-20-6M48 88l6 26-16 18M54 114l22 10M48 88l30-8" stroke="rgba(255,255,255,.55)" stroke-width="1.2" fill="none"/></svg></button><svg class="cord" viewBox="0 0 140 110" style="left:815px;top:1462px;width:140px;height:110px"><path d="M14 24c30 6 60 22 126 52" stroke="#e8e2d6" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span class="jlab" style="left:590px;top:1240px">${S.flags.wiped?'erased':S.flags.charged?'Juni’s phone · tap':'charging…'}</span>`:''}</div>
+  </div><div class="lamp"></div>${S.flags.found?`<button type="button" class="jph${S.flags.charged&&!S.flags.wiped?' on':''}" id="jph" aria-label="Juniper’s phone" style="left:615px;top:1290px"><span class="scr">${S.flags.wiped?'':S.flags.charged?'<i></i>':'<b>▯</b>'}</span><svg viewBox="0 0 100 200" class="crk"><path d="M62 70l-14 18-20-6M48 88l6 26-16 18M54 114l22 10M48 88l30-8" stroke="rgba(255,255,255,.55)" stroke-width="1.2" fill="none"/></svg></button><svg class="cord" viewBox="0 0 140 110" style="left:815px;top:1462px;width:140px;height:110px"><path d="M14 24c30 6 60 22 126 52" stroke="#e8e2d6" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span class="jlab" id="chgl" style="left:590px;top:1240px">${S.flags.wiped?'erased':S.flags.charged?'Juni’s phone · tap':S.cool&&S.cool.charge&&S.cool.charge.left>0?'charging · '+S.cool.charge.left+' min left':'charging…'}</span>`:''}</div>
   <button class="tapme" id="tz" type="button" aria-label="Look closer at the notebook"></button>
   <div class="cue">Tap the notebook to look closer</div>
   <button class="zb" id="zo" type="button">‹ Desk</button><button class="zb hb" id="zh" type="button">Back to my phone</button></div>`);
@@ -1449,8 +1496,8 @@ function callUI(name,sub,col){
     say:async(who,t)=>{await flush();lt.innerHTML=`<b style="color:var(--amber)">${esc(who)}:</b> ${t}`;pend=true},
     line:t=>{if(pend)lt.innerHTML+='<br><br>'+t;else lt.innerHTML=t},
     ask:(o,l)=>{pend=false;return choose(ac,o,l)},
-    present:(label)=>{pend=false;return new Promise(res=>{const w=document.createElement('div');w.className='choices';const items=Object.entries(S.ev);
-      w.innerHTML=`<div class="lbl">${esc(label)}</div>`+items.map(([id,e])=>`<button class="btn" type="button" data-id="${id}">${esc(e.title)}</button>`).join('')+`<button class="btn ghost" type="button" data-id="">I need to check something first</button>`;
+    present:(label)=>{pend=false;return new Promise(res=>{const w=document.createElement('div');w.className='choices';const items=Object.entries(S.ev).reverse();
+      w.innerHTML=`<div class="lbl">${esc(label)}</div><div style="max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px">`+items.map(([id,e])=>`<button class="btn" type="button" data-id="${id}" style="flex-shrink:0;height:auto;min-height:44px;white-space:normal;line-height:1.3;text-align:left">${esc(e.title)}</button>`).join('')+`</div><button class="btn ghost" type="button" data-id="">I need to check something first</button>`;
       ac.appendChild(w);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{SND.tap();w.remove();res(b.dataset.id||null)})})},
     end:async(note,back)=>{await flush();clearInterval(clk);lt.innerHTML=`<i>${note||'Call ended.'}</i>`;await sleep(1400);c.remove();busy(false);(back||people)()}};
 }
@@ -1469,7 +1516,7 @@ async function callMark(){
   await u.end('Mark hung up.');
 }
 async function callTess(){
-  if(S.ev.note&&S.flags.deduced&&!S.flags.tessT)return tessNote();
+  if(S.ev.note&&!S.flags.tessT)return tessNote();
   if(S.flags.tessDone)return toast('Tess isn’t answering','She’s avoiding you now.');
   const u=callUI('Tess Morales','mobile','#7a5cc7');
   if(S.flags.tessPending&&!S.flags.cool_tess1){if(!(S.cool&&S.cool.tess1))cooldown('tess1',10,'Try Tess again soon.');u.line('<i>Tess isn’t picking up.</i>');u.c.querySelector('#ln').style.display='flex';await sleep(2400);return u.end('No answer.')}
@@ -1481,10 +1528,9 @@ async function callTess(){
   }else await u.say('TESS','You again? Did you find something?');
   await u.ask(['When did you last talk to her?']);
   await u.say('TESS','That night, like 10:30? She said she’d drop my hoodie off. I was home asleep by then, so I didn’t even hear her.');
-  u.line('<i>Something doesn’t add up.</i>');
   let tries=0;
   while(true){
-    const id=await u.present('Present evidence:');
+    const id=await u.present('Something doesn’t add up. Tess says she was home asleep. Show something that proves she wasn’t:');
     if(id===null){S.flags.tessPending=1;await u.say('TESS','Okay… call me if you hear anything.');toast('Hint','Something Juniper said on stream doesn’t match. Check the Stream replay.');return u.end()}
     if(id==='tess'){
       await u.say('TESS','<i>(long silence)</i> She… she meant my mom wasn’t home. My mom works late.');
@@ -1505,7 +1551,7 @@ async function tessNote(){
   await u.say('TESS',S.flags.tessIntro?'What. I told you everything I know.':'Are you the person Eli talked to? I don’t really know anything.');S.flags.tessIntro=1;
   let tries=0;
   while(true){
-    const id=await u.present('Present evidence:');
+    const id=await u.present('Tess says she doesn’t know anything. Show her something that points to her:');
     if(id===null){await u.say('TESS','Okay. Bye.');return u.end()}
     if(id==='note'||id==='strip'){
       if(id==='strip'){await u.say('TESS','Where did you get that? That’s from her corkboard.');await u.say('TESS','Yeah, it’s us. So what?');continue}
@@ -1617,8 +1663,8 @@ const DED={
     wrong:['Runaways pack. Look at what she left behind.',null,'Leaving in a hurry still means taking something. What did she leave?'],partial:'Right answer. But which three things prove she wasn’t planning to leave?'},
   how:{q:'Who posted the 8 AM photo?',ans:['Someone went into her room and took it.','Someone got into her account and posted it.','Juniper did. She set it up before she disappeared.'],right:2,n:2,ev:['meta','locked'],
     wrong:['Her room was locked and empty. Nobody was in there.','Check the photo info. It was scheduled from her own phone, days before she vanished.',null],partial:'Right answer. Which two pieces actually prove it?'},
-  where:{q:'Where did her stream end?',ans:['On Lakeshore Drive, by the lake.','At the fork where Ridge Road splits off.','At the cattle grate by the creek on Ridge Road.'],right:2,n:3,ev:['sounds','longway','suv'],
-    wrong:['She left Lakeshore well before the end. Listen to what was under her feet at the very end.','Close, but there was water and metal under her. Where on Ridge Road would that be?',null],partial:'Right spot. Now which three things actually put her there?'},
+  where:{q:'Where did her stream end?',ans:['On Lakeshore Drive, by the lake.','At the fork where Ridge Road splits off.','At the cattle grate by the creek on Ridge Road.'],right:2,n:3,ev:['sounds','longway','mapspot'],
+    wrong:['She left Lakeshore well before the end. Listen to what was under her feet at the very end.','Close, but there was water and metal under her. Where on Ridge Road would that be?',null],partial:'Right spot. Now prove it: what she heard, the route she took, and where on the map those sounds come together.'},
   vod:{q:'What did VOD_001 record?',ans:['Just her first stream. Nothing happened on it.','A fight between Juniper and Noah.','The crash that killed Danny Okafor.'],right:2,n:3,ev:['vodgone',['danny','sv_deleted'],'memorial'],
     wrong:['Then why pull it from her own anniversary montage, and write “NO. not this one”?','Noah wasn’t in her life three years ago. When was VOD_001 recorded, and what else happened then?',null],partial:'Right. Now which three things tie her first stream to Danny’s death?'},
   hid:{q:'Who hid her phone in the grate?',ans:['Whoever took her. They dumped it there so nobody could track them.','Noah. He panicked after the stream and hid it so no one would blame him.','Juniper. She planned it, and hid it there herself before she disappeared.'],right:2,n:3,ev:['pouch','phone','wiper'],
@@ -1668,7 +1714,7 @@ function deduceWhere(D){
   // Step 1: mark the spot on the map
   const show=Object.keys(MAPPOI).filter(k=>k!=='grate');
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Not yet</button><h3>Where did her stream end?</h3></div>
-  <div style="padding:8px 14px;background:#141b2d;font-size:13px;color:var(--quiet);border-bottom:1px solid #26314a">Tap the map to mark the exact spot. Think about what you heard right before the cut.</div>
+  <div style="padding:8px 14px;background:#141b2d;font-size:13px;color:var(--quiet);border-bottom:1px solid #26314a">Tap the map to mark the exact spot. Think about the three sounds right before the cut, and where on the map you’d hear all of them. Your Maps app has notes on each place.</div>
   <div class="map" id="mp" style="overflow-y:auto;position:relative">${mapSVG(show,1)}</div>
   <div style="padding:10px 14px;background:var(--panel);border-top:1px solid #26314a"><button class="btn alt c" id="mk" type="button" style="width:100%" disabled>Mark a spot first</button></div>`);
   $('#bk').onclick=caseBoard;
@@ -1678,7 +1724,7 @@ function deduceWhere(D){
   $('#mk').onclick=()=>{if(!spot)return;evidenceStep(spot)};
   // Step 2: back it up with evidence
   function evidenceStep(spot){
-    const m=modal(`<h2>Prove it</h2><p style="margin:0 0 8px">Pick ${D.n} pieces of evidence that put her at that spot.</p><div class="evlist">${proveList().map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>${!(S.ev.sounds&&S.ev.longway)?'<button class="btn ghost" id="rp" type="button" style="width:100%">Missing something? Rewatch the Stream replay and pin it</button>':''}<button class="btn ghost" data-x>Move my mark</button>`);
+    const m=modal(`<h2>Prove it</h2><p style="margin:0 0 8px">Pick ${D.n} things that put her at that spot: what she <b>heard</b>, the <b>route</b> she took, and <b>where on the map</b> those sounds come together.</p><div class="evlist">${proveList().map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>${!(S.ev.sounds&&S.ev.longway)?'<button class="btn ghost" id="rp" type="button" style="width:100%">Missing something? Rewatch the Stream replay and pin it</button>':''}${!S.ev.mapspot?'<p class="sys" style="text-align:left;margin:6px 0 0">Not sure where those sounds come together? Read the place notes in your Maps app.</p>':''}<button class="btn ghost" data-x>Move my mark</button>`);
     m.querySelector('[data-x]').onclick=()=>m.remove();const rp=m.querySelector('#rp');rp&&(rp.onclick=()=>{m.remove();replay()});
     const sel=new Set();m.querySelectorAll('.evc').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(sel.has(id)){sel.delete(id);b.setAttribute('aria-pressed','false')}else if(sel.size<D.n){sel.add(id);b.setAttribute('aria-pressed','true')}});
     m.querySelector('#ck').onclick=()=>{
@@ -1762,19 +1808,18 @@ function ep2Start(){
   Object.values(THREADS).forEach(th=>{if(/AM|PM/.test(th.tm||''))th.tm='Yesterday';else if(th.tm==='Yesterday')th.tm='Tuesday';th.unread=0});S.flags.coleRead=0;
   lockScreen([
     {app:'messages',t:'2h ago',title:'Deputy Cole',body:'Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂'},
-    {app:'messages',t:'14m ago',title:'Tess Morales',body:S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell u something about wednesday night. not over text'},
+    {app:'messages',t:'14m ago',title:'Tess Morales',body:S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell you something about wednesday night. not over text'},
     {app:'glimpse',t:'now',title:'tess.morales',body:'search party saturday 9am. meet at the library. please share 🙏'}
   ],k=>{home();if(k==='messages')return tessOpenChat()});
 }
 async function tessThu(){
   if(S.flags.tessOpen)return;S.flags.tessOpen=1;busy(false);
   const t=thread('Tess Morales',A('tess_pfp'),'mobile',()=>{if(!S.flags.tessReplied)S.flags.tessOpen=0;busy(false);messagesApp()});
-  t.now(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell u something about wednesday night. not over text');
+  t.now(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell you something about wednesday night. not over text');
   const o=['Call me whenever you’re ready.','Why not over text?'];const i=await t.ask(o,'Reply:');S.flags.tessReplied=1;t.you(o[i]);
   if(i===1)await t.them('screenshots. idk. everything ends up online');
-  await t.them('i’ll call u in a bit. i have to go somewhere my mom can’t hear');
+  await t.them('i’ll call you in a bit. i have to go somewhere my mom can’t hear');
   S.tessLog=t.log;
-  if(!S.flags.rachel2)whenFree(rachelCall2,9000,40);
   await waitAway(t,15,'Waiting for Tess to call.','Tess Morales: calling you now');
   await tessCallThu();
 }
@@ -1803,6 +1848,7 @@ async function tessCallThu(){
   addEv('watched','An SUV was watching her house','For two weeks a dark SUV with a metal bar parked outside her house at night.');
   S.flags.tess2=1;S.flags.tessIntro=1;updStuck();
   toast('New goal: work out where her stream ended','Tap Goals at the top for hints.',5500);
+  if(!S.flags.rachel2)whenFree(rachelCall2,25000,200,true);
 }
 async function solved3(){
   busy(true);
@@ -1830,7 +1876,7 @@ function tessOpenChat(){
   tessRead();
 }
 function tessRead(){
-  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button><img class="av" src="${A('tess_pfp')}" alt=""><h3>Tess Morales</h3></div><div class="mlog">${(S.tessLog||[]).map(e=>e.sys?`<div class="sys">${esc(e.sys)}</div>`:`<div class="b ${e.cls}">${e.html}</div>`).join('')}${S.flags.tess2?'<div class="sys">Call · 6 min</div>':''}</div><div class="mfoot"><div class="fakeinput">iMessage</div></div>`);
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button><img class="av" src="${A('tess_pfp')}" alt=""><h3>Tess Morales</h3></div><div class="mlog">${(S.tessLog||[]).map(e=>e.sys?`<div class="sys">${esc(e.sys)}</div>`:`<div class="b ${e.cls}">${e.html}</div>`).join('')}${S.flags.tess2&&!(S.tessLog||[]).some(e=>e.sys==='Call · 6 min')?'<div class="sys">Call · 6 min</div>':''}</div><div class="mfoot"><div class="fakeinput">iMessage</div></div>`);
   $('#bk').onclick=messagesApp;
 }
 function goGrate(){
@@ -1886,7 +1932,7 @@ async function foundPhone(){
   addEv('phone','Juniper’s phone, sealed in a zip-top bag under the grate','Zipped shut in a plastic bag, tucked in the pit under the cattle grate, out of the creek water. Hidden on purpose, not dropped.');
   screen.innerHTML=`<div style="flex:1;background:#05060a"></div>`;await sleep(1500);
   setClock('10:14');
-  frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1f2a44,#0b0f1a 70%)"><div class="sys" style="text-align:left">10:14 PM · home</div><p class="quote">You didn’t open the bag until you got home.</p><p class="quote" style="font-size:20px;opacity:.85">The phone is completely dead. You plug it in on your desk, next to your notebook, and wait.</p><div id="ca"></div></div>`);
+  frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1f2a44,#0b0f1a 70%)"><div class="sys" style="text-align:left">10:14 PM · home</div><p class="quote">You didn’t open the bag until you got home.</p><p class="quote" style="font-size:20px;opacity:.85">The phone is completely dead. You plug it in on your desk, next to your notebook. It’ll take a while. <b>Check Goals to see how much time is left.</b></p><div id="ca"></div></div>`);
   toast('New goal: get into Juniper’s phone','It’s charging on your desk. Check Goals for the time.',9000);
   await sleep(1800);busy(false);await tapTo($('#ca'),'Go to my desk','alt');S.nbZoom=0;caseBoard();
   cooldown('charge',15,'Her phone is dead. It’s charging on your desk.',()=>{S.flags.charged=1;banner('caseboard','Juni’s phone','Charged enough to turn on. It’s on your desk.',deskBack,9000);updStuck()});
@@ -1906,17 +1952,28 @@ const JUN={
 const SAVEABLE={headlights:['The 11:57 PM headlights photo','A blurry shot of headlights through the fog. Something on the front catches the light.'],note:['Her note: “if something happens”','“VOD_001. T knows where the key is.”'],loc:['Her location history','Stream ended at 11:58 PM. Her phone moved to the cattle grate at 12:24 AM.'],draft:['Her unsent text to Eli','“if anything happens don’t let mom give my stuff to anyone. especially my desk”'],deleted:['Recently deleted: a news article','A teen killed in a hit-and-run on Ridge Road, three years ago.'],activity:['Account activity','12:31 AM: a new account was created on this phone.']};
 function deskBack(){S.nbZoom=0;caseBoard()}
 function junPhone(){
-  if(!S.flags.charged)return toast('Still charging','Check Goals for the time left.');
+  if(!S.flags.charged)return toast('Still charging','Check Goals to see how much time is left, or grab a coffee to speed it up.',4500,true);
   if(S.flags.wiped)return toast('Erased','There’s nothing left on it.');
   if(!S.flags.junIn)return junLock();
   junHome();
+}
+async function lt2Open(){
+  document.querySelectorAll('.banner').forEach(b=>b.remove());clearNotifs(n=>n.title==='lowtide_2');
+  const back=()=>{busy(false);flickerApp('inbox')};
+  const t=thread('lowtide_2',null,'Flicker · message',back);
+  t.now('it just came back on. find my says it’s at your place.');t.now('don’t let anyone see it.');
+  if(S.flags.lt2Read)return;
+  S.flags.lt2Read=1;busy(true);await sleep(900);await t.next();
+  frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#2a1f33,#0b0f1a 70%)"><div class="sys" style="text-align:left">Case note</div><p class="quote">Her phone turned on, and lowtide knew within seconds. Knew it was at your place.</p><p class="quote" style="font-size:20px;opacity:.85">Only someone signed into Juniper’s account can see her phone on Find My.</p><div id="ca"></div></div>`);
+  addEv('findmy','lowtide could see her phone on Find My','The moment her phone turned on, lowtide knew it was at your place. Only someone signed into her account can see that.');
+  await sleep(1600);busy(false);await tapTo($('#ca'),'Back to her phone','alt');deskBack();
 }
 function junFrame(inner,title,back){
   frame(`<div class="top"><button class="back" type="button" id="jb">${back?'‹ '+back:'‹ Desk'}</button><h3>${title||'Juni’s phone'}</h3>${S.wipe?'<span class="sys" id="wipeT" style="color:#ff6b6b;font-weight:700;margin-left:auto">Erasing in '+fmtWipe()+'</span>':''}</div><div class="scroll" style="background:#120e16">${inner}</div>`);
   S.curApp='junphone';$('#jb').onclick=back?(()=>junHome()):deskBack;
 }
 function junLock(){
-  if(!S.flags.ltOn){S.flags.ltOn=1;setTimeout(()=>{banner('flicker','lowtide_2','it just came back on. find my says it’s at your place.',()=>flickerApp('inbox'),9000);addEv('findmy','lowtide could see her phone on Find My','The moment her phone turned on, lowtide knew it was at your place. Only someone signed into her account can see that.');setTimeout(()=>banner('flicker','lowtide_2','don’t let anyone see it.',()=>flickerApp('inbox'),7000),3500)},1800)}
+  if(!S.flags.ltOn){S.flags.ltOn=1;setTimeout(()=>{S.flags.lt2=1;banner('flicker','lowtide_2','it just came back on. find my says it’s at your place.',()=>lt2Open(),9000)},1800)}
   let code='',tries=0;
   frame(`<div style="flex:1;position:relative;display:flex;flex-direction:column;align-items:center;padding:20px 24px;gap:14px"><div class="bgimg" style="background-image:url(${A('jun_lock')});filter:brightness(.55)"></div>
    <button type="button" id="jb" class="back" style="position:absolute;top:10px;left:12px;z-index:2">‹ Desk</button>
@@ -1940,7 +1997,7 @@ function startWipe(){
   },1600);
 }
 function saveBtn(k){const done=(S.saved||[]).includes(k),left=3-(S.saved||[]).length;return `<button class="btn ${done?'ghost':'alt c'}" type="button" data-save="${k}" style="width:100%;margin-top:10px" ${done||left<=0?'disabled':''}>${done?'Saved to your phone ✓':left<=0?'No saves left':'Save to my phone ('+left+' left)'}</button>`}
-function bindSave(rerender){document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const k=b.dataset.save;if(!S.wipe||(S.saved||[]).length>=3||S.saved.includes(k))return;S.saved.push(k);addEv('sv_'+k,SAVEABLE[k][0],SAVEABLE[k][1]);if(S.saved.length>=3){toast('That’s all you can save','The screen flickers. The erase is speeding up…',5000);S.wipe.left=Math.min(S.wipe.left,12)}else toast('Saved to your phone',(3-S.saved.length)+' saves left.',2500);rerender()})}
+function bindSave(rerender){document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const k=b.dataset.save;if(!S.wipe||(S.saved||[]).length>=3||S.saved.includes(k))return;S.saved.push(k);addEv('sv_'+k,SAVEABLE[k][0],SAVEABLE[k][1]);if(S.saved.length>=3){S.wipe.left=Math.min(S.wipe.left,12)}rerender()})}
 function junHome(){
   const apps=[['msgs','Messages','messages'],['photos','Photos','photos'],['notes','Notes','notes'],['loc','Location','maps'],['set','Settings','settings']];
   junFrame(`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;padding:22px 14px">${apps.map(a=>`<button class="ai" type="button" data-j="${a[0]}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px">${icon(a[2])}<span class="lb" style="font-size:12px;color:#ddd">${a[1]}</span></button>`).join('')}</div>${S.wipe?`<p class="sys" style="padding:0 16px">Saved: ${(S.saved||[]).length} of 3</p>`:''}`);
@@ -2009,7 +2066,7 @@ async function devCatch(){
   frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1c2638,#0b0f1a 70%)"><div class="sys" style="text-align:left">11:06 PM</div><p class="quote">You can’t sit in that room anymore.</p><p class="quote" style="font-size:20px;opacity:.85">You pull on a hoodie, lock the door behind you, and walk to the Gas &amp; Go for a drink you don’t even want.</p><div id="ca"></div></div>`);
   await sleep(1800);busy(false);await tapTo($('#ca'),'Next','alt');busy(true);
   setClock('11:20');
-  frame(`<div style="flex:1;position:relative;display:flex;flex-direction:column;gap:14px;background:#05060a;overflow:hidden;animation:fade 1.4s"><div style="position:relative"><img src="${A('ep2_dev')}" alt="Dev in your doorway, looking at your muddy shoes" style="width:100%;display:block"><div style="position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(transparent,#05060a)"></div></div><div style="position:relative;padding:0 24px 30px;display:flex;flex-direction:column;gap:12px"><div class="sys" style="text-align:left">Meanwhile · 11:20 PM</div><p class="quote">While you were gone, Dev got home from work.</p><p class="quote" style="font-size:20px;opacity:.85">On his way past your room, he notices your muddy shoes in the doorway. And a cracked phone he’s never seen before, charging on your desk.</p><div id="ca"></div></div></div>`);
+  frame(`<div style="flex:1;position:relative;display:flex;flex-direction:column;gap:14px;background:#05060a;overflow:hidden;animation:fade 1.4s"><div style="position:relative;flex:1 1 auto;min-height:120px;overflow:hidden"><img src="${A('ep2_dev')}" alt="Dev in your doorway, looking at your muddy shoes" style="width:100%;height:100%;object-fit:cover;object-position:50% 65%;display:block"><div style="position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(transparent,#05060a)"></div></div><div style="position:relative;flex-shrink:0;padding:0 24px 30px;display:flex;flex-direction:column;gap:12px"><div class="sys" style="text-align:left">Meanwhile · 11:20 PM</div><p class="quote">While you were gone, Dev got home from work.</p><p class="quote" style="font-size:20px;opacity:.85">On his way past your room, he notices your muddy shoes in the doorway. And a cracked phone he’s never seen before, charging on your desk.</p><div id="ca"></div></div></div>`);
   await sleep(2600);busy(false);await tapTo($('#ca'),'Next','alt');
   setClock('11:24');
   const th=THREADS.dev;th.replied&&(th.msgs.push(['you',th.replied]),th.ans&&th.msgs.push(['them',th.ans]));th.replied=null;th.reply=null;th.answer=null;
@@ -2084,12 +2141,14 @@ function zoomView(src,cap){
 function ep3Start(){
   S.ep=3;S.date='Saturday, October 31';S.clock='8:12';document.getElementById('sbt').textContent='8:12';
   Object.values(THREADS).forEach(th=>{if(/AM|PM/.test(th.tm||''))th.tm='Yesterday';else if(th.tm==='Yesterday')th.tm='Thursday';th.unread=0});
-  if(!MAILS.some(m=>m[0]==='Pine Hollow Search'))MAILS.unshift(['Pine Hollow Search','You’re in! Your zone for today: C · Lakeshore Drive','8:02 AM','Tess Morales added you as a volunteer.']);
+  if(!MAILS.some(m=>m[0]==='Pine Hollow Search'))MAILS.unshift(['Pine Hollow Search','Search for Juniper Hale: your zone is C · Lakeshore Drive','8:02 AM','Tess Morales added you as a volunteer.']);
   S.flags['m0']=0;S.badges.mail=1;
   const dev=['there’s coffee in the pot. u look like u need it','u good? deal is a deal','text me when u get there. i mean it'][S.flags.devTold||0];
+  {const tl=S.tessLog=S.tessLog||[];const tx='i signed you up for the search. figured you’d want to be there';if(S.flags.tess2&&!tl.some(e=>e.sys==='Call · 6 min'))tl.push({sys:'Call · 6 min'});if(!tl.some(e=>e.html===tx))tl.push({sys:'Saturday 7:50 AM'},{cls:'them',html:tx});}
+  {const th=THREADS.dev;if(th.replied){th.msgs.push(['you',th.replied],['them',th.ans]);th.replied=null;th.reply=null}if(!th.msgs.some(m=>m[1]===dev))th.msgs.push(['sys','Saturday 8:08 AM'],['them',dev]);th.tm='8:08 AM';th.unread=1}
   lockScreen([
-    {app:'messages',t:'22m ago',title:'Tess Morales',body:'i signed u up for the search. figured u’d want to be there'},
-    {app:'mail',t:'10m ago',title:'Pine Hollow Search',body:'You’re in! Your zone for today: C · Lakeshore Drive. Map attached.'},
+    {app:'messages',t:'22m ago',title:'Tess Morales',body:'i signed you up for the search. figured you’d want to be there'},
+    {app:'mail',t:'10m ago',title:'Pine Hollow Search',body:'Search for Juniper Hale: your zone is C · Lakeshore Drive. Map attached.'},
     {app:'messages',t:'4m ago',title:'Dev',body:dev}
   ],k=>{home();toast('New goal: go to the search party','Library, 9:00 AM. You’ll need a ride.',6000);updStuck();if(k==='mail')return zoneEmail()});
 }
@@ -2097,9 +2156,9 @@ function zoneEmail(){
   clearNotifs(n=>n.title==='Pine Hollow Search');
   S.flags.zoneRead=1;S.flags['m0']=1;
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Inbox</button><h3></h3></div><div class="scroll" style="padding:16px">
-  <h2 style="font-family:Inter;font-size:20px">You’re in! Your zone for today: C · Lakeshore Drive</h2>
+  <h2 style="font-family:Inter;font-size:20px">Search for Juniper Hale: your zone is C · Lakeshore Drive</h2>
   <div class="sys" style="text-align:left;margin:6px 0 14px">Pine Hollow Search &lt;volunteers@pinehollow.gov&gt; · 8:02 AM</div>
-  <div style="line-height:1.55">Thank you for volunteering to help find <b>Juniper Hale</b>. Tess Morales added you.<br><br>Check in at the library at 9:00 AM. Wear bright colors. Bring water.<br><br><b>Your zone: C · Lakeshore Drive</b><br>Organizer: Dep. C. Reyes, Sheriff’s Office</div>
+  <div style="line-height:1.55">Juniper Hale, 17, has been missing since Wednesday night. Thank you for joining the search. Tess Morales added you as a volunteer.<br><br>Please check in at the library at 9:00 AM. Wear bright colors and bring water. If you find anything, don’t touch or move it. Tell your group leader right away.<br><br><b>Your zone: C · Lakeshore Drive</b><br>Organizer: Dep. C. Reyes, Sheriff’s Office</div>
   <svg viewBox="0 0 100 70" style="width:100%;margin:14px 0;border-radius:12px;background:#1b2620" role="img" aria-label="Search zone map">
     <path d="M32 30c10-8 34-10 48-3 8 5 9 14 5 22-5 9-18 13-31 13-12 0-22-5-25-13-2-8-3-14 3-19z" fill="#24405e"/>
     <rect x="22" y="56" width="62" height="8" rx="2" fill="rgba(255,200,90,.35)" stroke="#ffc85a" stroke-width=".6"/><text x="53" y="61.6" font-size="3.4" fill="#fff" text-anchor="middle" font-family="Inter" font-weight="700">C · LAKESHORE DR (YOU)</text>
@@ -2239,7 +2298,7 @@ async function partyLeave(){
   await say2('Two hours along Lakeshore Drive.');
   await say2('Of course nothing. She was never here.',2600);
   setClock('12:40');home();busy(false);
-  toast('December 7th…','Amara’s date keeps coming back to you. Where have you seen 12/07 before?',7000);setTimeout(()=>{toast('New goal: work out what VOD_001 really is','Your notebook has a new deduction.',6500);updStuck()},7500);
+  toast('December 7th. 12/07.','That’s Juniper’s passcode. Why would she lock her phone with the night Danny died?',7000);setTimeout(()=>{toast('New goal: work out what VOD_001 really is','Your notebook has a new deduction.',6500);updStuck()},7500);
   setTimeout(tessAfter,9000);
   setTimeout(()=>{const k=S.flags.devTold||0;const msg=['did the search turn up anything','how was it? u ok?','how’d it go? u text me first next time ok'][k];const th=THREADS.dev;
     if(th.replied){th.msgs.push(['you',th.replied]);th.ans&&th.msgs.push(['them',th.ans])}
@@ -2283,18 +2342,18 @@ function lineSearch(){return new Promise(res=>{
 
 async function tessAfter(){
   S.flags.tessAsk=1;
-  banner('messages','Tess Morales','thank u for coming. can i ask u something',tessSecret,9000);
+  banner('messages','Tess Morales','thank you for coming. can i ask you something',tessSecret,9000);
 }
 async function tessSecret(){
   clearNotifs(n=>n.title==='Tess Morales');if(S.flags.tessSecretDone)return messagesApp();
   const t=thread('Tess Morales',A('tess_pfp'),'mobile',()=>{busy(false);messagesApp()});
   withHistory(t,(S.tessLog||[]).filter(e=>!e.sys||true),'Saturday 1:20 PM');
-  t.now('thank u for coming');t.now('can i ask u something');
-  await t.them('did u tell anyone? about me and noah being out there');
+  t.now('thank you for coming');t.now('can i ask you something');
+  await t.them('did you tell anyone? about me and noah being out there');
   await t.them('my mom would kill me. and the cops already looked at noah once');
   const o=['No. That’s yours to tell.','Not yet. But you should tell someone.'];const i=await t.ask(o,'Reply:');t.you(o[i]);
   S.flags.tessSecret=i===0?'kept':'push';S.flags.tessSecretDone=1;
-  await t.them(i===0?'thank u. seriously':'…i know. i just can’t yet');
+  await t.them(i===0?'thank you. seriously':'…i know. i just can’t yet');
   S.tessLog=t.log.slice();busy(false);
 }
 
@@ -2924,7 +2983,12 @@ function placeCall(num,name){
     return wrongCall(name);
   }
   if(d==='911')return toast('You hang up','There’s no emergency. Not yet.');
-  toast('No answer','');
+  const nm=name||'';
+  if(/Tess/.test(nm)){if(S.ep===1)return callTess();if(S.ep===2)return S.flags.tess2?toast('Tess doesn’t pick up','She already told you everything she could.'):tessOpenChat()}
+  if(/Mark/.test(nm)&&S.ep===1)return callMark();
+  if(/Noah/.test(nm)&&S.ep===1)return textNoah();
+  if(/Cole|Sheriff/.test(nm))return toast('Straight to voicemail','You hang up.');
+  toast('No answer',nm?nm+' didn’t pick up.':'');
 }
 async function callProf(){
   const u=callUI('Prof. Alvarez','mobile','#5a6b3a');await u.connect();
@@ -3106,7 +3170,7 @@ async function aftermath(){
   await card(`<div style="background:#f4efe4;color:#1d1a16;border-radius:10px;padding:16px;font-family:Fraunces,serif"><div style="font:900 22px/1 Fraunces,serif;text-align:center;border-bottom:3px double #1d1a16;padding-bottom:8px">The Pine Hollow Gazette</div><div style="font:800 22px/1.15 Fraunces,serif;margin:12px 0 6px">Deputy charged in Ridge Road hit-and-run that killed Pine Hollow teen</div><p style="margin:0;line-height:1.5;font-size:15px">State Police arrested Deputy Cole Reyes, 44, at Camp Wren on Nov. 2. He is charged in the death of Danny Okafor, 16, who was struck on Ridge Road three years ago. Juniper Hale, 17, missing since Oct. 28, was found unharmed. The Sheriff’s Office has placed two supervisors on leave over an ignored tip.</p></div>`);
   await card(`<div class="sys" style="text-align:left">glimpse · amara.okafor</div><p class="quote">“they found him. three years. danny, they found him. thank you to everyone on that dock, and to everyone who wouldn’t let this go. #justicefordanny”</p>`);
   await card(`<img src="${A('jun_laugh')}" alt="" style="width:100%;border-radius:14px;aspect-ratio:4/3;object-fit:cover"><p class="quote">Juni came home that night. Rachel didn’t let go of her for a long time.</p><p class="quote" style="font-size:18px;opacity:.85">Mark stood in the kitchen doorway. Later, he told Rachel about the roof money. Then he told Juni he should have believed her.</p>`);
-  const tess=S.flags.tessSecret==='push'?'Tess finally told her mom everything about that night. She’s grounded until roughly forever. She says it feels like breathing again.':S.flags.tessSecret==='kept'?'Tess never told anyone her secret. She texts you: “thank u for keeping it. i’ll tell them someday. promise.”':'Tess hugged Juni so hard at the door that they both fell into the bushes.';
+  const tess=S.flags.tessSecret==='push'?'Tess finally told her mom everything about that night. She’s grounded until roughly forever. She says it feels like breathing again.':S.flags.tessSecret==='kept'?'Tess never told anyone her secret. She texts you: “thank you for keeping it. i’ll tell them someday. promise.”':'Tess hugged Juni so hard at the door that they both fell into the bushes.';
   const dev=['','',''][0];
   await card(`<p class="quote">${esc(tess)}</p><p class="quote" style="font-size:18px;opacity:.85">Eli hasn’t left his sister’s side. He changed his username to eli_h_found_her.</p>`);
   await card(`<img src="${A('dev_pfp')}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover"><p class="quote">Dev made pancakes. They were mostly ok.</p><p class="quote" style="font-size:18px;opacity:.85">“next time u solve a murder,” he said, “tell me on day one.”</p>`);
@@ -3170,6 +3234,7 @@ function goalMain(){return [
     ['eli','Find a way to contact Eli',S.goal==='eli'||S.flags.eli,S.flags.eli],
     ['photo','Prove whether Juniper ran away',S.caseOpen,S.flags.ded1],
     ['how','Figure out who posted the 8 AM photo',S.flags.ded1,S.flags.deduced],
+    ['alibis','Check everyone’s story for Wednesday night ('+alibiN()+'/3): Mark'+(S.flags.markDone?' ✓':'')+', Tess'+((S.flags.tessDone||S.flags.tessT)?' ✓':'')+', Noah'+(S.flags.noahDone?' ✓':''),S.flags.deduced,alibiN()>=3],
     ['search','Look for anything else she left behind',S.flags.deduced,!!S.ev.note],
     ['key','Find out who “T” is',S.flags.deduced&&!!S.ev.note,S.flags.tessT],
     ['tank','Get someone to check the fish tank',S.flags.tessT,S.flags.keyDone],
@@ -3205,9 +3270,9 @@ function goalsSheet(){
   const gb=document.getElementById('chBtn');delete gb.dataset.new;gb.style.borderColor='';gb.style.color='';
   const main=goalMain().filter(g=>g[2]&&!g[3]);
   const side=S.caseOpen?[
-    [S.flags.tessPending||S.flags.tessDone?'tess':'tess0',S.flags.tessPending||S.flags.tessDone?'Catch Tess in a lie':'Talk to Tess',true,S.flags.tessDone],
+    ...(S.flags.deduced?[]:[[S.flags.tessPending||S.flags.tessDone?'tess':'tess0',S.flags.tessPending||S.flags.tessDone?'Catch Tess in a lie':'Talk to Tess',true,S.flags.tessDone||S.flags.tessT],
     ['mark','Ask Mark where he was',true,S.flags.markDone],
-    [S.flags.noahFound?'noah':'noah0',S.flags.noahFound?'Get Noah’s side of the story':'Find Juniper’s ex',true,S.flags.noahDone],
+    [S.flags.noahFound?'noah':'noah0',S.flags.noahFound?'Get Noah’s side of the story':'Find Juniper’s ex',true,S.flags.noahDone]]),
     ['cloud','Get into Juniper’s cloud',true,S.flags.cloudIn]
   ].filter(g=>!g[3]):[];
   const HN={tess0:['Tess is Juniper’s best friend. She might know something.','Her number is in the People section of your Case Board.','Case Board → People → Tess Morales → Call.'],mark:['Mark is Juniper’s stepdad.','His number is in the People section of your Case Board.','Case Board → People → Mark Dunn → Call.'],noah0:['Eli didn’t have his number. Where would Juniper show off a boyfriend?','Look through her older posts. Profile pictures with a magnifying glass can be investigated.','Glimpse → tap juniper.hale → open a post he’s tagged in → tap @noah.price.'],noah:['Noah is Juniper’s ex.','He’d rather text than talk.','Case Board → People → Noah Price.']};
@@ -3218,7 +3283,7 @@ function goalsSheet(){
   const coolHtml=Object.entries(S.cool||{}).map(([k,c])=>`<div class="card" style="background:var(--bg)"><div class="sys" style="text-align:left">⏳ ${esc(c.label)}</div><b>${c.left} min</b><button class="btn alt c" type="button" data-cc="${k}" style="margin-top:8px">☕ Grab a coffee to speed things up (you have ${S.coffee})</button></div>`).join('');
   const m=modal(`<h2>Goals</h2>${waitHtml}${coolHtml}${main.length||side.length?'':(S.flags.live?'<p class="sys" style="text-align:left;margin:0">All caught up for now.</p>':'<p class="sys" style="text-align:left;margin:0">No goals yet. It’s just a Wednesday night. Look around your phone.</p>')}${main.slice().reverse().map(row).join('')}
     ${side.length?`<div class="sys" style="text-align:left;margin-top:4px">SIDE LEADS</div>${side.map(row).join('')}`:''}
-    <button class="btn ghost" type="button" id="gshop">☕ Coffee shop · you have ${S.coffee}</button><button class="btn ghost" data-x>Close</button>${DEV?'<button class="btn ghost" id="chp" type="button" style="font-size:12px;min-height:36px;color:var(--quiet)">Prototype: jump to a chapter</button>':''}`);
+    <button class="btn ghost" type="button" id="gshop">☕ Coffee shop · you have ${S.coffee}</button><button class="btn" data-x style="position:sticky;bottom:-34px;z-index:2;box-shadow:0 -14px 18px var(--panel);flex-shrink:0">Close</button>${DEV?'<button class="btn ghost" id="chp" type="button" style="font-size:12px;min-height:36px;color:var(--quiet)">Prototype: jump to a chapter</button>':''}`);
   m.querySelector('#gshop').onclick=()=>{m.remove();coffeeShop()};m.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{if(S.coffee<1)return coffeeShop('You’re out of coffee.');S.coffee--;const c=S.cool[b.dataset.cc];if(c)c.left=1;m.remove();toast('☕ Caffeine kicked in','Time flew by.',2500)});const ab=m.querySelector('[data-ad]');ab&&(ab.onclick=()=>{m.remove();watchAd()});
   m.querySelector('#gc')&&(m.querySelector('#gc').onclick=()=>{m.remove();drinkCoffee()});
   m.querySelector('#gw')&&(m.querySelector('#gw').onclick=()=>{m.remove();S.wait&&S.wait.resume&&S.wait.resume()});
@@ -3254,7 +3319,7 @@ function startAt(ch){
     S.flags.f_bag=S.flags.f_drawer=S.flags.f_cork=S.flags.f_info=1;S.flags.dedTold=1;S.nbZoom=1;
     if(ch==='ch-ded2'){S.flags.ded1=1;S.flags.dedIntro=1}
     home();caseBoard();return true}
-  if(ch==='ch-key'){prep(4);S.flags.tessT=1;busy(false);eli2();return true}
+  if(ch==='ch-key'){prep(4);S.flags.tessT=1;S.flags.markDone=S.flags.noahDone=S.flags.noahFound=S.flags.tessDone=1;busy(false);eli2();return true}
   if(ch==='ch-ep2'){prep(4);Object.assign(S.flags,{tessT:1,keyDone:1,coleText:true,tessDone:1});busy(false);
     S.ev.key={title:'The lockbox key is missing',desc:'The fake rock in the fish tank is empty.'};ep2Start();return true}
   if(ch==='ch-ep2-ded'){prep(4);Object.assign(S.flags,{tessT:1,keyDone:1,coleText:true,tessDone:1,tess2:1,tessOpen:1,dedIntro:1});busy(false);S.ep=2;S.date='Friday, October 30';setClock('4:20');
