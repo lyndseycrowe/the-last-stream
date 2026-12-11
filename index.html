@@ -411,7 +411,7 @@ const TQ=[];let tqOn=false;
 function clearToasts(){TQ.length=0;document.querySelectorAll('.toast').forEach(t=>t.remove());tqOn=false}
 function toast(t,s,ms,now){if(now)clearToasts();TQ.push([t,s,ms]);if(!tqOn)nextToast()}
 function nextToast(){const it=TQ.shift();if(!it){tqOn=false;return}tqOn=true;const [t,s,ms0]=it;const ms=Math.max(ms0||3000,1600+((t||'')+' '+(s||'')).split(/\s+/).length*300);const d=document.createElement('div');d.className='toast';d.innerHTML=esc(t)+(s?'<small>'+esc(s)+'</small>':'');let gone=false;const fin=()=>{if(gone)return;gone=true;d.remove();setTimeout(nextToast,350)};swipeable(d,fin,'up x');phone.appendChild(d);setTimeout(fin,ms||3000)}
-function addEv(id,title,desc){if(S.ev[id])return;S.ev[id]={title,desc};if(S.ep===4&&(id==='mia'||id==='teaser'))setTimeout(ep4Check,300);if(S.caseOpen)SND.found();if(S.caseOpen)toast('Pinned to Case Board: '+title,desc,Math.max(5500,2600+(title+(desc||'')).length*42))}
+function addEv(id,title,desc){if(S.ev[id])return;S.ev[id]={title,desc};if(id==='camp'&&S.flags.ded6&&!S.flags.campAsked)setTimeout(campGoal,1800);if(S.ep===4&&(id==='mia'||id==='teaser'))setTimeout(ep4Check,300);if(S.caseOpen)SND.found();if(S.caseOpen)toast('Pinned to Case Board: '+title,desc,Math.max(5500,2600+(title+(desc||'')).length*42))}
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="sheet">'+html+'</div>';phone.appendChild(m);return m}
 function choose(el,opts,label){return new Promise(res=>{const w=document.createElement('div');w.className='choices';w.innerHTML=(label?`<div class="lbl">${esc(label)}</div>`:'')+opts.map((o,i)=>`<button class="btn" type="button" data-i="${i}">${esc(o)}</button>`).join('');el.appendChild(w);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{SND.tap();w.remove();res(+b.dataset.i)})})}
 function tapTo(el,text,cls){return new Promise(res=>{const b=document.createElement('button');b.className='btn '+(cls||'ghost');b.type='button';b.textContent=text;el.appendChild(b);b.onclick=()=>{SND.tap();b.remove();res()}})}
@@ -469,7 +469,7 @@ function lockScreen(items,onUnlock){
 function home(){
   S.stage='home';SND.stop('steps');SND.stop('gravel');
   const keys=['messages','weather','maps','photos','notes','calendar','glimpse','mail','browser','ride','blog','settings'].concat(APPS.caseboard.hidden?[]:['caseboard']).concat(APPS.junphone.hidden?[]:['junphone']);
-  const ai=k=>`<button class="ai${k==='caseboard'&&S.flags.newCase?' new':''}" type="button" data-k="${k}">${icon(k)}${(k==='messages'?msgUnread():S.badges[k])?`<span class="bd">${k==='messages'?msgUnread():S.badges[k]}</span>`:''}<span class="lb">${APPS[k].n}</span></button>`;
+  const ai=k=>`<button class="ai${k==='caseboard'&&S.flags.newCase?' new':''}" type="button" data-k="${k}">${icon(k)}${(k==='messages'?msgUnread():k==='mail'?mailUnread():S.badges[k])?`<span class="bd">${k==='messages'?msgUnread():k==='mail'?mailUnread():S.badges[k]}</span>`:''}<span class="lb">${APPS[k].n}</span></button>`;
   screen.innerHTML=`<div class="home"><div class="bgimg" style="background-image:url(${A('home_bg2')})"></div>
   <div class="grid"><button class="widget" type="button" data-k="weather"><span style="font-size:13px;font-weight:600">Pine Hollow</span><span class="t">41°</span><span style="font-size:13px">Fog · advisory until 9 AM</span></button>
   ${keys.slice(1).map(ai).join('')}</div>
@@ -496,9 +496,10 @@ function messagesApp(){
   if(S.flags.coleText)rows.unshift(['cole','Deputy Cole','Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂',S.ep===2?'Yesterday':'now','#5e6650']);
   if(S.ep===2){const L=S.tessLog;rows.unshift(['tess','Tess Morales',L&&L.length?L[L.length-1].html.replace(/<[^>]+>/g,''):(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell you something about wednesday night. not over text'),S.date&&S.date.startsWith('Friday')?'Yesterday':'10:12 PM','#7a5cc7'])}
   if(S.ep===3){const L=S.tessLog||[];const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',S.flags.tessAsk&&!S.flags.tessSecretDone?'can i ask you something':last?last.html.replace(/<[^>]+>/g,''):'i signed you up for the search. figured you’d want to be there',S.flags.tessAsk?'1:20 PM':'Yesterday','#7a5cc7'])}
-  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Messages</h3></div><div class="scroll">${rows.map(r=>`<button class="row" type="button" data-t="${r[0]}">${(THREADS[r[0]]&&THREADS[r[0]].unread)||(r[0]==='cole'&&!S.flags.coleRead)||(r[0]==='tess'&&(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone):!S.flags.tessOpen))?'<span class="dot"></span>':'<span style="width:10px"></span>'}${r[0]==='tess'?`<img class="av" src="${A('tess_pfp')}" alt="">`:r[0]==='cole'?`<img class="av" src="${A('cole_smile')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${r[4]}">${esc(r[1][0]==='('?'#':r[1][0])}</span>`}<span class="tx"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}</div>`);
+  if(S.ep>=4&&(S.tessLog||[]).length){const L=S.tessLog;const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',last?last.html.replace(/<[^>]+>/g,''):'','Saturday','#7a5cc7'])}
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Messages</h3></div><div class="scroll">${rows.map(r=>`<button class="row" type="button" data-t="${r[0]}">${(THREADS[r[0]]&&THREADS[r[0]].unread)||(r[0]==='cole'&&!S.flags.coleRead)||(r[0]==='tess'&&S.ep<4&&(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone):!S.flags.tessOpen))?'<span class="dot"></span>':'<span style="width:10px"></span>'}${r[0]==='tess'?`<img class="av" src="${A('tess_pfp')}" alt="">`:r[0]==='cole'?`<img class="av" src="${A('cole_smile')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${r[4]}">${esc(r[1][0]==='('?'#':r[1][0])}</span>`}<span class="tx"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}</div>`);
   $('#bk').onclick=home;
-  screen.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='cole'?(S.flags.coleRead=1,coleThread()):b.dataset.t==='tess'?(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone?tessSecret():tessRead()):tessOpenChat()):(b.dataset.t==='dev'&&S.flags.devPending)?devTexts():(b.dataset.t==='dev'&&S.ep===4&&(S.flags.dev4===1||S.flags.dev4===3))?devEp4():smsThread(b.dataset.t));
+  screen.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='cole'?(S.flags.coleRead=1,coleThread()):b.dataset.t==='tess'?(S.ep>=4?tessRead():S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone?tessSecret():tessRead()):tessOpenChat()):(b.dataset.t==='dev'&&S.flags.devPending)?devTexts():(b.dataset.t==='dev'&&S.ep===4&&(S.flags.dev4===1||S.flags.dev4===3))?devEp4():smsThread(b.dataset.t));
 }
 function coleThread(){frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button><img class="av" src="${A('cole_smile')}" alt=""><h3>Deputy Cole</h3></div><div class="mlog"><div class="b them">Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂</div></div><div class="mfoot"><div class="fakeinput">iMessage</div></div>`);$('#bk').onclick=messagesApp}
 async function smsThread(id){
@@ -654,10 +655,13 @@ const MAILS=[
  ['jen.investigates','Re: your Ohio case post','Oct 20','Hi! I run a small true crime TikTok and your post changed how I look at “runaway” cases. Can I quote you? Also do you think you’ll ever look into another case?'],
  ['Pizza Rewards','You’re 1 slice away from a free pizza 🍕','Oct 18','Order one more time this month to unlock your reward.']
 ];
+MAILS.slice(0,3).forEach(m=>m.isNew=1);
+function mailUnread(){return MAILS.filter(m=>m.isNew&&!m.read).length}
+function markMail(from){MAILS.forEach(m=>{if(m[0]===from)m.read=1})}
 function mailApp(){
-  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Inbox</h3></div><div class="scroll">${MAILS.map((m,k)=>`<button class="row" type="button" data-m="${k}">${k<3&&!S.flags['m'+k]?'<span class="dot"></span>':'<span style="width:10px"></span>'}<span class="tx"><b>${esc(m[0])}</b><span style="display:block;font-size:14px">${esc(m[1])}</span><small>${esc(m[3].split('\n')[0])}</small></span><span class="tm">${m[2]}</span></button>`).join('')}</div>`);
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Inbox</h3></div><div class="scroll">${MAILS.map((m,k)=>`<button class="row" type="button" data-m="${k}">${m.isNew&&!m.read?'<span class="dot"></span>':'<span style="width:10px"></span>'}<span class="tx"><b>${esc(m[0])}</b><span style="display:block;font-size:14px">${esc(m[1])}</span><small>${esc(m[3].split('\n')[0])}</small></span><span class="tm">${m[2]}</span></button>`).join('')}</div>`);
   $('#bk').onclick=home;
-  screen.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=MAILS[b.dataset.m];S.flags['m'+b.dataset.m]=1;
+  screen.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=MAILS[b.dataset.m];S.flags['m'+b.dataset.m]=1;m.read=1;
     if(m[0]==='Pine Hollow Search')return zoneEmail();if(m[0]==='Pine Hollow Gazette')return gazetteEmail();if(m[0]==='Flicker')return flickerEmail();if(m[0]==='Pizza Rewards')return pizzaEmail();frame(`<div class="top"><button class="back" type="button" id="bk">‹ Inbox</button><h3></h3></div><div class="scroll" style="padding:16px"><h2 style="font-family:Inter;font-size:20px">${esc(m[1])}</h2><div class="sys" style="text-align:left;margin:6px 0 14px">${esc(m[0])} · ${m[2]}</div><div style="white-space:pre-wrap;line-height:1.55">${esc(m[3])}</div></div>`);$('#bk').onclick=mailApp});
 }
 
@@ -747,7 +751,7 @@ function flickerApp(tab){
     <div class="row"><span class="av" style="display:flex;align-items:center;justify-content:center;background:#1d3d34;font-weight:700">M</span><span class="tx"><b>midnight.mysteries</b><small>Offline · last live yesterday</small></span></div>`;
   }else if(tab==='inbox'){
     const rows=[['juni','juniperlive','HOW did u solve the clock puzzle before me','Oct 3']];
-    if(S.flags.lowtideDone||(S.ev.lowtide&&!S.flags.dmPending))rows.unshift(['low','lowtide__ (account deactivated)','don’t tell anyone where you got this','8:03 AM']);
+    if(S.flags.lowtideDone||(S.ev.lowtide&&!S.flags.dmPending))rows.unshift(['low',S.ep===3&&S.flags.ded6&&S.ev.camp&&!S.flags.campAsked?'lowtide__':'lowtide__ (account deactivated)',S.ep===3&&S.flags.ded6&&S.ev.camp&&!S.flags.campAsked?'● you know where she is. message her':'don’t tell anyone where you got this','8:03 AM']);
     if(S.flags.eli)rows.unshift(['eli','eli_h','Juniper’s brother','today']);
     if(S.flags.lt2)rows.unshift(['lt2','lowtide_2',S.flags.lt2Read?'don’t let anyone see it.':'● it just came back on…','now']);
     if(S.flags.dmPending)rows.unshift(['req','Message request · @lowtide__','you were there. you saw the lights.','8:03 AM']);
@@ -762,7 +766,7 @@ function flickerApp(tab){
   screen.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>flickerApp(b.dataset.tab));
   $('#ep')&&($('#ep').onclick=()=>profile().then(()=>flickerApp('me')));
   $('#jun')&&($('#jun').onclick=()=>junProfile());
-  screen.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{if(b.dataset.dm==='lt2')return lt2Open();if(b.dataset.dm==='req')return dm();if(b.dataset.dm==='low')return lowRead();if(b.dataset.dm==='juni')oldDm();else if(S.flags.deduced&&!S.flags.keyDone)eli2();else eliReadOnly()});
+  screen.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{if(b.dataset.dm==='lt2')return lt2Open();if(b.dataset.dm==='req')return dm();if(b.dataset.dm==='low')return (S.ep===3&&S.flags.ded6&&S.ev.camp&&!S.flags.campAsked)?lowCamp():lowRead();if(b.dataset.dm==='juni')oldDm();else if(S.flags.deduced&&!S.flags.keyDone)eli2();else eliReadOnly()});
 }
 
 
@@ -1229,9 +1233,9 @@ const HINTS={
  party:['The search party meets at the library at 9:00. You’ll need a ride.','Open the Hop app (or Maps → Library → Go there).','In Hop, pick Pine Hollow Library and arrive by 9:00 AM.'],
  talk:['Talk to people before the groups head out. (Maps → Library takes you back to the group.)','Amara and Lily both have something to tell you. Cole is worth a chat too.','Talk to Amara (wait for the water line if you have to) and Lily, then head out.'],
  vod:['Amara said Danny died December 7th. Where else have you seen 12/07? (Her passcode, her montage.) Put it all on the timeline.','Her montage says when VOD_001 was recorded. Amara told you what happened that night. Her photos show where.','Her first stream and Danny’s death both go on Dec 7, three years ago. The SUV goes in mid-October, her stream cutting out on Wed Oct 28, and finding her phone on Fri Oct 30.'],
- hid:['Read her mail in Cirrus. Then think about how that phone ended up in the grate.','Bags bought days early. A phone sealed against the water. An erase sent from her own account.','Use the Harbor Hardware receipt, “Juniper’s phone, sealed in a zip-top bag”, and “erased by another device on her account”. Answer: Juniper planned it.'],
+ hid:['Read her mail in Cirrus and pin anything that seems off. Then think about how that phone ended up in the grate.','Bags bought days early. A phone sealed against the water. An erase sent from her own account.','Use the Harbor Hardware receipt, “Juniper’s phone, sealed in a zip-top bag”, and “erased by another device on her account”. Answer: Juniper planned it.'],
  who:['Who could make an account on her phone, and get codes sent to her devices?','Think about everything lowtide could see and do that only Juniper could.','Use “12:31 AM: a new account, lowtide__”, “lowtide had her verification code”, and “lowtide could see her phone on Find My” (open lowtide_2’s message in your Flicker inbox). Answer: Juniper.'],
- camp:['If she’s alive, she needs somewhere no one goes.','Check her mail again. Somewhere closes for the season.','Open the Camp Wren email in her Cirrus mail and message lowtide from there.'],
+ camp:['If she’s alive, she needs somewhere no one goes.','Check her mail again. Somewhere closes for the season.','Pin the Camp Wren email in her Cirrus mail. Then open lowtide’s chat in your Flicker inbox and message her.'],
  live:['Your phone keeps buzzing about something.','Juniper is live on Flicker right now.','Open Flicker in the dock at the bottom and tap juniperlive.'],
  eli:['Juniper’s little brother is probably connected to her online somewhere.','Look at who follows juniperlive, or who showed up in her chat last night.','Flicker → juniperlive → Followers → eli_h → Message.'],
  photo:['Look closely at her bedroom photo. What would someone running away take with them?','Check her bag, her desk drawer, and her corkboard.','Find the backpack, the wallet, and the concert ticket. Then tap “Make a deduction” in your notebook.'],
@@ -1304,7 +1308,7 @@ function caseBoard(){
   S.stage='app';
   const evs=Object.values(S.ev);const r=n=>`transform:rotate(${n}deg)`;
   const next=(()=>{const k=goalNow();const g=goalMain().find(x=>x[0]===k);return g?g[1]:'…'})();
-  const dk=dedStage();const ready=dk==='ran'?(S.ev.bag&&S.ev.wallet&&S.ev.ticket):dk==='how'?(S.ev.meta&&S.ev.locked):dk==='where'?(S.ev.sounds&&S.ev.longway&&S.ev.suv):false;
+  const dk=dedStage();const ready=dk==='ran'?(S.ev.bag&&S.ev.wallet&&S.ev.ticket):dk==='how'?(S.ev.meta&&S.ev.locked):dk==='where'?(S.ev.sounds&&S.ev.longway&&S.ev.mapspot):false;
     // Everything sits inside the page (image px: page x165–750, y436–1186 of 941×1672)
   frame(`<div class="nbk${S.nbZoom?' z':''}" id="nbk"><div class="scene" id="scn" style="width:941px;height:1672px"><div class="pg" id="pg" style="left:165px;top:436px;width:585px;height:750px;--u:24px">
     <p class="ink t1" style="position:absolute;left:4%;top:3%;width:64%"><span class="mk">Juniper Hale, 17</span></p>
@@ -1313,10 +1317,11 @@ function caseBoard(){
     <p class="ink t3" style="position:absolute;left:4%;top:23.5%;width:66%">next: <span class="mk mkg">${next}</span></p>
     <p class="ink pencil t4" style="position:absolute;right:4%;top:95%">☕ ${S.coffee}</p>
     <button id="crb" type="button" class="ink pencil t4" style="all:unset;position:absolute;left:4%;top:95%;cursor:pointer;pointer-events:auto">Credibility ${stars()}</button>
+    <button id="tcon" type="button" class="ink t3" style="all:unset;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:93.6%;z-index:3;cursor:pointer;pointer-events:auto;padding:2px 6px;color:rgba(28,36,82,.88);font-family:'Nanum Pen Script',Caveat,cursive;border-bottom:2px solid rgba(28,36,82,.45)">what I’ve proved (${conclusions().length}) ›</button>
     <button id="tp" type="button" class="pol" style="left:5%;top:30%;width:36%;${r(-3)}"><div class="tape"></div><img src="${A('bedroom')}" alt="The bedroom photo"><span class="ink t3">the bedroom photo</span>${S.flags.ded1?'':'<em class="stamp">Investigate</em>'}</button>
     <button id="tr" type="button" class="pol" style="left:50%;top:31.5%;width:34%;${r(3)}"><div class="tape"></div><img src="${A('stream')}" alt="Stream replay"><span class="ink t3">Stream replay</span></button>
     ${S.flags.tessT&&!S.flags.keyDone?`<button id="te2" type="button" class="stk g" style="left:68%;top:50%;width:27%;${r(5)}"><span class="ink t3">Text Eli!!</span><span class="ink t4">check the fish tank</span><i class="circ"></i></button>`:''}
-    <button id="dk" type="button" class="ded" style="left:4%;top:61.5%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:`<span class="ink t3">✓ she didn’t run &nbsp; ✓ she scheduled the photo${S.flags.ded3?' &nbsp; ✓ the grate':''}</span>`}</button>
+    <button id="dk" type="button" class="ded" style="left:4%;top:61.5%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:`<span class="ink t3">✓ ${conclusions().length} things proved so far. Nothing new to deduce yet.</span>`}</button>
     <button id="tv" type="button" class="stk y" style="left:4%;top:68%;width:29%;${r(2)}"><span class="ink t3">Evidence (${evs.length})</span>${Object.values(S.clues||{}).some(c=>!c.done)?'<span class="ink t4 redp">+ something to work out!</span>':''}${evs.slice(-1).map(e=>`<span class="ink t4">- ${esc(e.title.replace(/^[^:]*: /,'').slice(0,18))}</span>`).join('')||'<span class="ink t4">nothing yet…</span>'}</button>
     <button id="tpe" type="button" class="stk p" style="left:35.5%;top:67%;width:29%;${r(-2.5)}"><span class="ink t3">People</span><span class="ink t4">Eli – brother</span><span class="ink t4">Mark – stepdad</span><span class="ink t4">Tess – bestie</span>${S.flags.noahFound?'<span class="ink t4">Noah – ex</span>':''}</button>
     <button id="tc" type="button" class="stk b" style="left:67%;top:68.5%;width:28%;${r(-1.5)}"><span class="ink t3">Notes (${1+(S.notes||[]).length})</span><span class="ink t4">${(S.flags.cloudPw||S.flags.cloudIn)?'cloud pw ✓':'cloud pw: ____'}</span></button>
@@ -1338,10 +1343,22 @@ function caseBoard(){
   $('#jph')&&($('#jph').onclick=e=>{e.stopPropagation();SND.tap();junPhone()});
   $('#tz').onclick=()=>{SND.tap();S.nbZoom=1;box.classList.add('z');fit()};
   $('#zh').onclick=()=>home();$('#zo').onclick=()=>{SND.tap();S.nbZoom=0;box.classList.remove('z');fit()};
-  $('#tp').onclick=photo;$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()&&deduce();$('#te2')&&($('#te2').onclick=eli2);
+  $('#tcon').onclick=e=>{e.stopPropagation();SND.tap();conclusionsPage()};$('#tp').onclick=photo;$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()?deduce():conclusionsPage();$('#te2')&&($('#te2').onclick=eli2);
 }
 const PAPER='background:linear-gradient(90deg,transparent 38px,rgba(200,80,70,.45) 38px,rgba(200,80,70,.45) 40px,transparent 40px),repeating-linear-gradient(#f3ecdc 0 31px,#bfcde0 31px 32px);background-attachment:local';
 const HAND="font-family:'Nanum Pen Script',Caveat,cursive;color:rgba(22,28,70,.9)";
+const DEDFLAG={ran:'ded1',how:'deduced',where:'ded3',vod:'ded4',hid:'ded5',who:'ded6',drove:'ded7'};
+function conclusions(){return Object.keys(DEDFLAG).filter(k=>S.flags[DEDFLAG[k]]&&DED[k]).map(k=>[DED[k].q,DED[k].ans[DED[k].right]])}
+function conclusionsPage(){
+  const L=conclusions();
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Case Board</button><h3>What I’ve proved</h3></div>
+  <div class="scroll" style="flex:1;${PAPER};padding:18px 16px 30px 52px">
+   <div style="${HAND};font-size:38px;line-height:1">Conclusions</div>
+   <div style="${HAND};font-size:20px;opacity:.7;margin:2px 0 14px">proved with evidence. no guesses.</div>
+   ${L.length?L.map(([q,a],i)=>`<div style="margin:0 0 16px"><div style="font:600 12px Inter;color:#6b6f80;text-transform:uppercase;letter-spacing:.04em">${i+1}. ${esc(q)}</div><div style="${HAND};font-size:27px;line-height:1.05;margin-top:2px"><span style="color:#2f8a4a">✓</span> ${esc(a)}</div></div>`).join(''):`<div style="${HAND};font-size:26px;opacity:.7">nothing proven yet. make a deduction on the first page.</div>`}
+  </div>`);
+  $('#bk').onclick=()=>{S.nbZoom=1;caseBoard()};S.curApp='conclusions';
+}
 function noteTitle(n){return ((n.b||'').trim().split('\n')[0]||'New note')}
 function saveNotes(){try{localStorage.setItem('tls_notes2',JSON.stringify(S.notes||[]))}catch(e){}}
 try{S.notes=JSON.parse(localStorage.getItem('tls_notes2')||'null');if(!Array.isArray(S.notes)){const old=localStorage.getItem('tls_notes')||'';S.notes=old.trim()?[{b:old,t:Date.now()}]:[];saveNotes()}}catch(e){S.notes=[]}
@@ -1674,7 +1691,7 @@ const DED={
   who:{q:'Who is lowtide?',ans:['Someone from her chat who’s been following the case and messing with you.','Whoever took her, using her phone and her account to mess with you.','Juniper herself. She’s alive, and she’s been messaging you all along.'],right:2,n:3,ev:[['ltmade','sv_activity'],'code','findmy'],
     wrong:['A stranger from chat couldn’t make an account on her phone, or get the login code sent to her devices.','Then why would lowtide warn you, send you her code, and lead you to her phone?',null],partial:'Right. Now which three things prove lowtide is her?'}
 };
-function dedStage(){return !S.flags.ded1?'ran':!S.flags.deduced?'how':(S.ep===2&&S.flags.tess2&&!S.flags.ded3)?'where':(S.ep===3&&S.flags.partyDone&&!S.flags.ded4)?'vod':(S.ep===3&&S.flags.ded4&&S.flags.junMail&&!S.flags.ded5)?'hid':(S.ep===3&&S.flags.ded5&&!S.flags.ded6)?'who':(S.ep===4&&S.ev.colenum&&!S.flags.ded7)?'drove':null}
+function dedStage(){return !S.flags.ded1?'ran':!S.flags.deduced?'how':(S.ep===2&&S.flags.tess2&&!S.flags.ded3)?'where':(S.ep===3&&S.flags.partyDone&&!S.flags.ded4)?'vod':(S.ep===3&&S.flags.ded4&&S.flags.junMail&&S.ev.pouch&&!S.flags.ded5)?'hid':(S.ep===3&&S.flags.ded5&&!S.flags.ded6)?'who':(S.ep===4&&S.ev.colenum&&!S.flags.ded7)?'drove':null}
 /* ---- Credibility: how seriously people take you (0–5 stars) ---- */
 function stars(n){n=n==null?S.cred:n;return '★'.repeat(n)+'☆'.repeat(5-n)}
 function credChange(d,title,body){
@@ -1689,9 +1706,13 @@ function credInfo(){const m=modal(`<h2>Credibility ${stars()}</h2><p style="marg
   <p style="margin:0"><b>Loses a star:</b> wrong deductions, pushing someone with the wrong evidence.<br><b>Earns a star:</b> proving a deduction on the first try, and other sharp moves later on.</p>
   <p style="margin:0"><b>What it changes:</b> how much people tell you, how hard some conversations get, and how fast help arrives at the end. When credibility changes something, you’ll see a <span class="credpill" style="display:inline-block;margin:0">★ Credibility</span> tag.</p>
   <p class="sys" style="text-align:left;margin:0">You can always finish the case. Credibility changes how, not whether.</p><button class="btn ghost" data-x>Got it</button>`);m.querySelector('[data-x]').onclick=()=>m.remove()}
-function proveList(){ // only evidence that hasn't already proved something; newest first
-  const used=new Set([...(S.flags.ded1?DED.ran.ev:[]),...(S.flags.deduced?DED.how.ev:[]),...(S.flags.ded3?DED.where.ev:[]),'stream']);
-  return Object.entries(S.ev).filter(([id])=>!used.has(id)).reverse();
+function proveList(D){ // evidence that hasn't already proved something; newest first; never more than 10
+  const used=new Set(['stream']);Object.keys(DEDFLAG).forEach(k=>{if(S.flags[DEDFLAG[k]]&&DED[k]&&(!D||DED[k]!==D))DED[k].ev.flat().forEach(x=>used.add(x))});
+  const all=Object.entries(S.ev).filter(([id])=>!used.has(id)).reverse();
+  if(all.length<=10)return all;
+  const need=new Set(D?D.ev.flat():[]);const keep=all.filter(([id])=>need.has(id));
+  const pick=new Set([...keep,...all.filter(([id])=>!need.has(id)).slice(0,10-keep.length)].map(x=>x[0]));
+  return all.filter(([id])=>pick.has(id));
 }
 function deduce(){
   const key=dedStage();if(!key)return;const D=DED[key];
@@ -1701,7 +1722,7 @@ function deduce(){
   const m=modal(`<h2>${esc(D.q)}</h2><div id="dz"></div><button class="btn ghost" data-x>Not yet</button>`);const dz=m.querySelector('#dz');m.querySelector('[data-x]').onclick=()=>m.remove();
   (async()=>{
     const ord=D.ans.map((_,i)=>i).sort(()=>Math.random()-.5);const a=ord[await choose(dz,ord.map(i=>D.ans[i]),'What do you think?')];
-    dz.innerHTML=`<p style="margin:0 0 8px">Now prove it. Pick ${D.n} pieces of evidence.</p><div class="evlist">${proveList().map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>`;
+    dz.innerHTML=`<p style="margin:0 0 8px">Now prove it. Pick ${D.n} pieces of evidence.</p><div class="evlist">${proveList(D).map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>`;
     const sel=new Set();dz.querySelectorAll('.evc').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(sel.has(id)){sel.delete(id);b.setAttribute('aria-pressed','false')}else if(sel.size<D.n){sel.add(id);b.setAttribute('aria-pressed','true')}});
     dz.querySelector('#ck').onclick=()=>{
       if(sel.size<D.n)return toast(`Pick ${D.n} pieces of evidence`);
@@ -1724,7 +1745,7 @@ function deduceWhere(D){
   $('#mk').onclick=()=>{if(!spot)return;evidenceStep(spot)};
   // Step 2: back it up with evidence
   function evidenceStep(spot){
-    const m=modal(`<h2>Prove it</h2><p style="margin:0 0 8px">Pick ${D.n} things that put her at that spot: what she <b>heard</b>, the <b>route</b> she took, and <b>where on the map</b> those sounds come together.</p><div class="evlist">${proveList().map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>${!(S.ev.sounds&&S.ev.longway)?'<button class="btn ghost" id="rp" type="button" style="width:100%">Missing something? Rewatch the Stream replay and pin it</button>':''}${!S.ev.mapspot?'<p class="sys" style="text-align:left;margin:6px 0 0">Not sure where those sounds come together? Read the place notes in your Maps app.</p>':''}<button class="btn ghost" data-x>Move my mark</button>`);
+    const m=modal(`<h2>Prove it</h2><p style="margin:0 0 8px">Pick ${D.n} things that put her at that spot: what she <b>heard</b>, the <b>route</b> she took, and <b>where on the map</b> those sounds come together.</p><div class="evlist">${proveList(D).map(([id,e])=>`<button class="evc" type="button" aria-pressed="false" data-id="${id}"><b>${esc(e.title)}</b><small>${esc(e.desc)}</small></button>`).join('')}</div><button class="btn alt c" id="ck" type="button" style="margin-top:10px;width:100%">Present evidence</button>${!(S.ev.sounds&&S.ev.longway)?'<button class="btn ghost" id="rp" type="button" style="width:100%">Missing something? Rewatch the Stream replay and pin it</button>':''}${!S.ev.mapspot?'<p class="sys" style="text-align:left;margin:6px 0 0">Not sure where those sounds come together? Read the place notes in your Maps app.</p>':''}<button class="btn ghost" data-x>Move my mark</button>`);
     m.querySelector('[data-x]').onclick=()=>m.remove();const rp=m.querySelector('#rp');rp&&(rp.onclick=()=>{m.remove();replay()});
     const sel=new Set();m.querySelectorAll('.evc').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(sel.has(id)){sel.delete(id);b.setAttribute('aria-pressed','false')}else if(sel.size<D.n){sel.add(id);b.setAttribute('aria-pressed','true')}});
     m.querySelector('#ck').onclick=()=>{
@@ -1815,6 +1836,7 @@ function ep2Start(){
 async function tessThu(){
   if(S.flags.tessOpen)return;S.flags.tessOpen=1;busy(false);
   const t=thread('Tess Morales',A('tess_pfp'),'mobile',()=>{if(!S.flags.tessReplied)S.flags.tessOpen=0;busy(false);messagesApp()});
+  S.tessLog=t.log;
   t.now(S.flags.tessDone?'ok. i’ll tell you about that night. not over text':'i need to tell you something about wednesday night. not over text');
   const o=['Call me whenever you’re ready.','Why not over text?'];const i=await t.ask(o,'Reply:');S.flags.tessReplied=1;t.you(o[i]);
   if(i===1)await t.them('screenshots. idk. everything ends up online');
@@ -2141,7 +2163,7 @@ function zoomView(src,cap){
 function ep3Start(){
   S.ep=3;S.date='Saturday, October 31';S.clock='8:12';document.getElementById('sbt').textContent='8:12';
   Object.values(THREADS).forEach(th=>{if(/AM|PM/.test(th.tm||''))th.tm='Yesterday';else if(th.tm==='Yesterday')th.tm='Thursday';th.unread=0});
-  if(!MAILS.some(m=>m[0]==='Pine Hollow Search'))MAILS.unshift(['Pine Hollow Search','Search for Juniper Hale: your zone is C · Lakeshore Drive','8:02 AM','Tess Morales added you as a volunteer.']);
+  if(!MAILS.some(m=>m[0]==='Pine Hollow Search')){const nm=['Pine Hollow Search','Search for Juniper Hale: your zone is C · Lakeshore Drive','8:02 AM','Tess Morales added you as a volunteer.'];nm.isNew=1;MAILS.unshift(nm)};
   S.flags['m0']=0;S.badges.mail=1;
   const dev=['there’s coffee in the pot. u look like u need it','u good? deal is a deal','text me when u get there. i mean it'][S.flags.devTold||0];
   {const tl=S.tessLog=S.tessLog||[];const tx='i signed you up for the search. figured you’d want to be there';if(S.flags.tess2&&!tl.some(e=>e.sys==='Call · 6 min'))tl.push({sys:'Call · 6 min'});if(!tl.some(e=>e.html===tx))tl.push({sys:'Saturday 7:50 AM'},{cls:'them',html:tx});}
@@ -2153,7 +2175,7 @@ function ep3Start(){
   ],k=>{home();toast('New goal: go to the search party','Library, 9:00 AM. You’ll need a ride.',6000);updStuck();if(k==='mail')return zoneEmail()});
 }
 function zoneEmail(){
-  clearNotifs(n=>n.title==='Pine Hollow Search');
+  clearNotifs(n=>n.title==='Pine Hollow Search');markMail('Pine Hollow Search');
   S.flags.zoneRead=1;S.flags['m0']=1;
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Inbox</button><h3></h3></div><div class="scroll" style="padding:16px">
   <h2 style="font-family:Inter;font-size:20px">Search for Juniper Hale: your zone is C · Lakeshore Drive</h2>
@@ -2419,8 +2441,10 @@ async function solvedWho(){
   busy(true);
   frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1f3a2a,#0b0f1a 70%)"><div class="sys" style="text-align:left">Case note</div><p class="quote">lowtide was made on her phone. lowtide got the codes sent to her devices. lowtide watched her phone come back on.</p><p class="quote" style="font-size:20px;opacity:.85">Every message. Every warning. Every nudge toward Ridge Road.</p><p class="quote">It was her. Juniper Hale is alive.</p><div id="ca"></div></div>`);
   await sleep(3400);busy(false);await tapTo($('#ca'),'Next','alt');
-  setClock('6:55');home();toast('New goal: find where she’s hiding','Something in her mail might tell you.',6500);updStuck();
+  setClock('6:55');home();if(S.ev.camp)campGoal();else toast('New goal: find where she’s hiding','Something in her mail might tell you.',6500);updStuck();
 }
+function campGoal(){if(S.flags.campAsked)return;toast('New goal: message lowtide','You know where she is. Open lowtide’s chat in your Flicker inbox and ask her.',7000);updStuck();const x=document.getElementById('jx');if(x&&!x.querySelector('button'))campBtn(x)}
+function campBtn(x){const b=document.createElement('button');b.className='btn alt c';b.type='button';b.style.cssText='width:100%;margin-top:16px';b.textContent='Message lowtide: “Camp Wren. Cabin 4?”';x.appendChild(b);b.onclick=campAsk}
 
 /* ---- Juniper's Mail (inside Cirrus) ---- */
 const JMAIL=[
@@ -2443,16 +2467,21 @@ function junMailOpen(m){
   const pins={camp:pinBtn('camp','Juni still has a key to Cabin 4','Camp Wren closes for the season after Oct 31. No one goes out there until spring.'),hardware:pinBtn('pouch','She bought zip-top bags and a phone pouch Tuesday','Two days before she vanished: a box of gallon zip-top bags and a clear waterproof phone pouch.'),stats:pinBtn('teaser','38 people saw the montage teaser','It was up for an hour before she deleted it. Top viewers: hollowbird, sk8rgrl_04, kev_irl.'),school:''}[m[0]];
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Mail</button><h3></h3></div><div class="scroll" style="padding:16px"><h2 style="font-family:Inter;font-size:20px">${esc(m[2])}</h2><div class="sys" style="text-align:left;margin:6px 0 14px">${esc(m[1])} · ${m[3]}</div><div style="white-space:pre-wrap;line-height:1.55">${esc(m[4])}</div>${pins?`<div style="display:flex;justify-content:flex-end;margin-top:14px">${pins}</div>`:''}<div id="jx"></div></div>`);
   $('#bk').onclick=junMail;wirePins(screen);
-  if(m[0]==='camp'&&S.flags.ded6&&!S.flags.campAsked){const b=document.createElement('button');b.className='btn alt c';b.type='button';b.style.cssText='width:100%;margin-top:16px';b.textContent='Message lowtide: “Camp Wren. Cabin 4?”';$('#jx').appendChild(b);b.onclick=campAsk}
+  if(m[0]==='camp'&&S.flags.ded6&&S.ev.camp&&!S.flags.campAsked)campBtn($('#jx'));
+}
+function lowCamp(){
+  const t=thread('lowtide__',null,'Flicker · message',()=>flickerApp('inbox'));
+  LOW.forEach(l=>t.now(l));t.sys('lowtide__ is active again.');
+  t.mf.innerHTML='';const b=document.createElement('button');b.className='btn alt c';b.type='button';b.style.width='100%';b.textContent='Send: “Camp Wren. Cabin 4?”';t.mf.appendChild(b);b.onclick=campAsk;
 }
 async function campAsk(){
-  S.flags.campAsked=1;setClock('7:38');
+  if(S.flags.campAsked)return;S.flags.campAsked=1;busy(true);setClock('7:38');
   const t=thread('lowtide__',null,'Flicker · message',null);
   t.you('Camp Wren. Cabin 4?');
   await sleep(2600);await t.them('don’t come here.',1600);
   await sleep(1800);await t.them('please.',1400);
-  t.mf.innerHTML='<div class="fakeinput">It’s her. It’s really her.</div>';
-  await sleep(3200);
+  t.mf.innerHTML='';t.sys('It’s her. It’s really her.');
+  await sleep(1200);await t.next();await sleep(900);
   const u=callUI('Deputy Cole','mobile','#2f4a6e');u.c.querySelector('.sys').textContent='Incoming call…';
   SND.start('ring');await tapTo(u.ac,'Answer','alt c');SND.stop('ring');await u.connect(true);
   await u.say('COLE','Hey, it’s Cole. Deputy Reyes.');
@@ -2659,8 +2688,8 @@ async function ep4Night(){
   const black=async(lines,ms=2600)=>{screen.innerHTML=`<div style="flex:1;background:#000;display:flex;align-items:center;justify-content:center;padding:28px"><p id="bq" class="quote" style="opacity:0;transition:opacity 1s;text-align:center"></p></div>`;const q=$('#bq');for(const l of lines){q.textContent=l;q.style.opacity=1;await sleep(Math.max(ms,1300+l.split(' ').length*340));q.style.opacity=0;await sleep(900)}};
   await black(['You barely sleep.','Every time you close your eyes, the SUV is stopped on that road again.']);
   S.date='Sunday, November 1';S.clock='10:14';setClock('10:14');S.flags.sunday=1;S.flags.dev4=1;
-  MAILS.unshift(['Pine Hollow Gazette','Your weekend digest','7:00 AM','Search enters day four · Skaters want lights · Rain clears Tuesday']);
-  MAILS.unshift(PROF_MAIL);
+  {const nm=['Pine Hollow Gazette','Your weekend digest','7:00 AM','Search enters day four · Skaters want lights · Rain clears Tuesday'];nm.isNew=1;MAILS.unshift(nm)}
+  PROF_MAIL.isNew=1;MAILS.unshift(PROF_MAIL);
   S.flags.m0=0;S.flags.m1=0;S.badges.mail=2;
   const th=THREADS.dev;th.msgs.push(['sys','Sunday 9:58 AM'],['them','u alive? made pancakes. they’re mostly ok']);th.tm='9:58 AM';th.unread=1;
   lockScreen([
@@ -2670,7 +2699,7 @@ async function ep4Night(){
     {app:'mail',t:'3h ago',title:'Pine Hollow Gazette',body:'Your weekend digest: search enters day four, skaters want lights, and more.'}
   ],k=>{busy(false);home();if(k==='glimpse')glimpseApp();toast('Sunday','Juni needs proof. Whose SUV was it, and where did it get fixed?',7000);updStuck();if(k==='mail')mailApp();if(k==='messages')devEp4()});
 }
-function gazetteEmail(){
+function gazetteEmail(){markMail('Pine Hollow Gazette');
   clearNotifs(n=>n.title==='Pine Hollow Gazette');S.flags.gazRead=1;
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Inbox</button><h3></h3></div><div class="scroll" style="background:#f4efe4;color:#1d1a16">
   <div style="padding:12px 16px;font-size:12px;color:#6b6457;display:flex;justify-content:space-between"><span>Pine Hollow Gazette &lt;digest@phgazette.com&gt;</span><span>7:00 AM</span></div>
@@ -3248,9 +3277,9 @@ function goalMain(){return [
     ['party','Go to the search party',S.ep===3,S.flags.cool_ride||S.flags.partyDone],
     ['talk','Talk to people at the search party',S.ep===3&&!!S.flags.cool_ride,S.flags.partyDone],
     ['vod','Work out what VOD_001 really is',S.ep===3&&S.flags.partyDone,S.flags.ded4],
-    ['hid','Work out who hid her phone',S.ep===3&&S.flags.junMail,S.flags.ded5],
+    ['hid',S.ev.pouch?'Work out who hid her phone':'Read through Juni’s mail in Cirrus',S.ep===3&&S.flags.junMail,S.flags.ded5],
     ['who','Work out who lowtide really is',S.ep===3&&S.flags.ded5,S.flags.ded6],
-    ['camp','Find where she’s hiding',S.ep===3&&S.flags.ded6,S.flags.campAsked],
+    ['camp',S.ev.camp?'Message lowtide: ask if she’s at Camp Wren':'Find where she’s hiding',S.ep===3&&S.flags.ded6,S.flags.campAsked],
     ['tell','Tell lowtide that Cole called',S.ep===4&&!!S.flags.ep4tell,S.flags.ep4low],
     ['priv','Open her Private folder',S.ep===4&&!!S.flags.ep4low,S.flags.privOpen],
     ['watch','Find what’s hiding in the original VOD_001',S.ep===4&&S.flags.privOpen,S.flags.vodSeen],
