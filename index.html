@@ -306,7 +306,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 <script>
 {
 const $=s=>document.querySelector(s), screen=$('#screen'), phone=$('#phone');
-const S={first:'',name:'',pron:'they',coffee:3,cred:3,ev:{},flags:{},caseOpen:false,busy:false,opened:new Set(),badges:{messages:4,weather:1,flicker:1,mail:3,blog:12},clock:'11:14',stage:'sandbox'};
+const S={first:'',name:'',pron:'they',coffee:15,casePass:1,cred:3,ev:{},flags:{},caseOpen:false,busy:false,opened:new Set(),badges:{messages:4,weather:1,flicker:1,mail:3,blog:12},clock:'11:14',stage:'sandbox'};
 let DEV=false;
 let speed=1;const PREF={tap:true,notif:true,music:true};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms/speed));
@@ -1820,7 +1820,7 @@ function end(){S.atEnd='end';busy(false);setTimeout(saveNow,400);
   const ch=[S.flags.reported?'You called the tip line.':'You didn’t call the police.','Told Deputy Cole Reyes you might have her files: '+(S.flags.coleFiles==='B'?'Yes':'No'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s"><div class="bgimg" style="background:#07080b url(${A('ep2_teaser')}) center bottom/100% auto no-repeat"></div>
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
-  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 2: Ridge Road</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep2go" type="button" style="position:relative">${S.casePass?'Start Episode 2':'☕☕☕ Start Episode 2 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
+  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 2: Ridge Road</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep2go" type="button" style="position:relative">${S.casePass?'Start Episode 2':'☕☕☕ Start Episode 2 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(1)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
   $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
@@ -2062,7 +2062,7 @@ function ep2End(){S.atEnd='ep2End';busy(false);setTimeout(saveNow,400);
   const ch=[(S.saved||[]).length+' of 3 things saved: '+((S.saved||[]).map(k=>SAVEABLE[k][0]).join(', ')||'nothing'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
-  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 3: The Search Party</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep3go" type="button" style="position:relative">${S.casePass?'Start Episode 3':'☕☕☕ Start Episode 3 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
+  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 3: The Search Party</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep3go" type="button" style="position:relative">${S.casePass?'Start Episode 3':'☕☕☕ Start Episode 3 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(2)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
   $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
@@ -2497,7 +2497,7 @@ function ep3End(){S.atEnd='ep3End';busy(false);setTimeout(saveNow,400);
   const ch=['Credibility '+stars(),'Dev: '+['you lied to him','you told him part of it','you told him everything'][S.flags.devTold||0],'Tess’s secret: '+(S.flags.tessSecret==='push'?'you told her to come clean':S.flags.tessSecret==='kept'?'you’re keeping it':'not asked yet'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
-  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 4: The Original</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep4go" type="button" style="position:relative">${S.casePass?'Start Episode 4':'☕☕☕ Start Episode 4 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
+  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 4: The Original</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep4go" type="button" style="position:relative">${S.casePass?'Start Episode 4':'☕☕☕ Start Episode 4 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(3)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
   $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
@@ -2896,7 +2896,7 @@ function ep4End(){S.atEnd='ep4End';busy(false);setTimeout(saveNow,400);
   const ch=['Credibility '+stars(),'Midterm: '+(S.flags.midOK?'A':'B−'),'Dev: '+['knows almost nothing','knows part of it','knows everything'][S.flags.devTold||0],Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
-  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 5: Cabin 4</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'The finale unlocks in 1 hour. Or grab 3 coffees and finish it tonight.'}</div><button class="btn c" id="ep5go" type="button" style="position:relative">${S.casePass?'Start Episode 5':'☕☕☕ Start Episode 5 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
+  <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 5: Cabin 4</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'The finale unlocks in 1 hour. Or grab 3 coffees and finish it tonight.'}</div><button class="btn c" id="ep5go" type="button" style="position:relative">${S.casePass?'Start Episode 5':'☕☕☕ Start Episode 5 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(4)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
   $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
