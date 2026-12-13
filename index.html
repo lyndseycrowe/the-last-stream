@@ -852,7 +852,8 @@ function settingsApp(){
    <div class="sys" style="text-align:left;padding:18px 16px 6px">ABOUT</div>
    <div class="row" style="cursor:default"><span class="tx"><b>Screen Time</b><small>You averaged 9 hours a day this week.</small></span></div>
    <div class="row" style="cursor:default"><span class="tx"><b>Battery</b><small>Mostly used by: Flicker. You knew that.</small></span></div>
-   <button class="row" type="button" id="rst"><span class="tx"><b style="color:#ff6b6b">Restart the game</b><small>Starts over from the lock screen</small></span></button>
+   <div class="row" style="cursor:default"><span class="tx"><b>Progress</b><small>${NOSAVE?'Chapter jump: this run isn’t saved.':'Saves automatically as you play.'+(LASTSAVE?' Last saved '+new Date(LASTSAVE).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'')}</small></span></div>
+   <button class="row" type="button" id="rst"><span class="tx"><b style="color:#ff6b6b">Restart the story</b><small>Erases your saved progress and starts over</small></span></button>
    ${DEV?'<button class="row" type="button" id="chp2"><span class="tx"><b>Prototype: jump to a chapter</b><small>Only you can see this</small></span></button>':''}
   </div>`);
   S.curApp='settings';$('#bkh').onclick=home;
@@ -863,7 +864,7 @@ function settingsApp(){
     if(k==='fast'){speed=speed===1?3:1}
     try{localStorage.setItem('tls_prefs',JSON.stringify({tap:PREF.tap,notif:PREF.notif,sound:SND.isOn(),speed}))}catch(e){}
     settingsApp()});
-  $('#rst').onclick=()=>{location.hash='';location.reload()};$('#chp2')&&($('#chp2').onclick=chapters);
+  $('#rst').onclick=()=>{const m=modal(`<h2>Restart the story?</h2><p style="margin:0">Your saved progress will be erased and you’ll start over from the lock screen. Your Case Board notes stay.</p><button class="btn c" id="rsy" type="button" style="background:#c94a4a;color:#fff">Restart from the beginning</button><button class="btn ghost" data-x>Cancel</button>`);m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('#rsy').onclick=restartStory};$('#chp2')&&($('#chp2').onclick=chapters);
 }
 function junProfile(){
   const live=S.flags.live&&!S.flags.streamDone;
@@ -1815,19 +1816,19 @@ async function eli2(){
   banner('messages','Deputy Cole','Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂',null,9000);
   await sleep(5200);end();
 }
-function end(){
+function end(){S.atEnd='end';busy(false);setTimeout(saveNow,400);
   const ch=[S.flags.reported?'You called the tip line.':'You didn’t call the police.','Told Deputy Cole Reyes you might have her files: '+(S.flags.coleFiles==='B'?'Yes':'No'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s"><div class="bgimg" style="background:#07080b url(${A('ep2_teaser')}) center bottom/100% auto no-repeat"></div>
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 2: Ridge Road</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep2go" type="button" style="position:relative">${S.casePass?'Start Episode 2':'☕☕☕ Start Episode 2 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(1)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=()=>location.reload();$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
+  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
 }
 
 
 /* ================= EPISODE 2: RIDGE ROAD ================= */
-function ep2Start(){
+function ep2Start(){S.atEnd=null;
   S.ep=2;S.date='Friday, October 30';S.clock='3:42';document.getElementById('sbt').textContent='3:42';
   Object.values(THREADS).forEach(th=>{if(/AM|PM/.test(th.tm||''))th.tm='Yesterday';else if(th.tm==='Yesterday')th.tm='Tuesday';th.unread=0});S.flags.coleRead=0;
   lockScreen([
@@ -2057,14 +2058,14 @@ async function wipeEnd(){
   frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#2a1f33,#0b0f1a 70%)"><div class="sys" style="text-align:left">Case note</div><p class="quote">@lowtide__ was made on Juniper’s phone. At 12:31 AM. Thirty-three minutes after her stream went dark.</p><p class="quote" style="font-size:20px;opacity:.85">So who has been messaging you this whole time? Juniper… or whoever was with her that night?</p><div id="ca"></div></div>`);
   busy(false);await tapTo($('#ca'),'Next','alt');devCatch();
 }
-function ep2End(){
+function ep2End(){S.atEnd='ep2End';busy(false);setTimeout(saveNow,400);
   const ch=[(S.saved||[]).length+' of 3 things saved: '+((S.saved||[]).map(k=>SAVEABLE[k][0]).join(', ')||'nothing'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 3: The Search Party</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep3go" type="button" style="position:relative">${S.casePass?'Start Episode 3':'☕☕☕ Start Episode 3 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(2)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=()=>location.reload();$('#shop').onclick=()=>coffeeShop();
+  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
   $('#ep3go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 3 now takes 3 coffees.');S.coffee-=3}busy(false);ep3Start()};
 }
 
@@ -2163,7 +2164,7 @@ function zoomView(src,cap){
 }
 
 /* ================= EPISODE 3: THE SEARCH PARTY ================= */
-function ep3Start(){
+function ep3Start(){S.atEnd=null;
   S.ep=3;S.date='Saturday, October 31';S.clock='8:12';document.getElementById('sbt').textContent='8:12';
   Object.values(THREADS).forEach(th=>{if(/AM|PM/.test(th.tm||''))th.tm='Yesterday';else if(th.tm==='Yesterday')th.tm='Thursday';th.unread=0});
   if(!MAILS.some(m=>m[0]==='Pine Hollow Search')){const nm=['Pine Hollow Search','Search for Juniper Hale: your zone is C · Lakeshore Drive','8:02 AM','Tess Morales added you as a volunteer.'];nm.isNew=1;MAILS.unshift(nm)};
@@ -2492,20 +2493,20 @@ async function campAsk(){
   await u.say('COLE','Got a minute?');
   await sleep(1800);u.c.remove();busy(true);ep3End();
 }
-function ep3End(){
+function ep3End(){S.atEnd='ep3End';busy(false);setTimeout(saveNow,400);
   const ch=['Credibility '+stars(),'Dev: '+['you lied to him','you told him part of it','you told him everything'][S.flags.devTold||0],'Tess’s secret: '+(S.flags.tessSecret==='push'?'you told her to come clean':S.flags.tessSecret==='kept'?'you’re keeping it':'not asked yet'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 4: The Original</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep4go" type="button" style="position:relative">${S.casePass?'Start Episode 4':'☕☕☕ Start Episode 4 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(3)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=()=>location.reload();$('#shop').onclick=()=>coffeeShop();
+  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
   $('#ep4go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 4 now takes 3 coffees.');S.coffee-=3}busy(false);ep4Start()};
 }
 
 
 /* ================= EPISODE 4: THE ORIGINAL ================= */
-async function ep4Start(){
+async function ep4Start(){S.atEnd=null;
   S.ep=4;S.date='Saturday, October 31';setClock('7:39');home();busy(true);
   const u=callUI('Deputy Cole','mobile','#2f4a6e');await u.connect(true);
   const nm=esc(S.first||'there');
@@ -2890,7 +2891,7 @@ async function solvedDrove(){
   const o3=['Juni?','Juni. Answer me.'];await t.ask(o3,'');t.you(o3[0]);await sleep(1600);t.sys('Not delivered');
   await sleep(3000);ep4End();
 }
-function ep4End(){
+function ep4End(){S.atEnd='ep4End';busy(false);setTimeout(saveNow,400);
   SND.stop('drone');
   const ch=['Credibility '+stars(),'Midterm: '+(S.flags.midOK?'A':'B−'),'Dev: '+['knows almost nothing','knows part of it','knows everything'][S.flags.devTold||0],Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
@@ -2898,12 +2899,13 @@ function ep4End(){
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 5: Cabin 4</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Unlocked with your Case Pass.':'The finale unlocks in 1 hour. Or grab 3 coffees and finish it tonight.'}</div><button class="btn c" id="ep5go" type="button" style="position:relative">${S.casePass?'Start Episode 5':'☕☕☕ Start Episode 5 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(4)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=()=>location.reload();$('#shop').onclick=()=>coffeeShop();
+  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
   $('#ep5go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 5 now takes 3 coffees.');S.coffee-=3}busy(false);ep5Start()};
 }
 
 /* ================= SUSPECTS, THEORIES & RACHEL ================= */
-function whenFree(fn,delay,tries,atHome){setTimeout(function chk(){if(tries!==undefined&&tries--<=0)return;if(S.busy||S.stage==='locked'||(atHome&&S.stage!=='home')||document.querySelector('.modal')||document.querySelector('.call')){setTimeout(chk,3000);return}fn()},delay||0)}
+let PENDING=0;
+function whenFree(fn,delay,tries,atHome){PENDING++;setTimeout(function chk(){if(tries!==undefined&&tries--<=0){PENDING--;return}if(S.busy||S.stage==='locked'||(atHome&&S.stage!=='home')||document.querySelector('.modal')||document.querySelector('.call')){setTimeout(chk,3000);return}PENDING--;fn()},delay||0)}
 async function ringIn(name,col){const u=callUI(name,'mobile',col);u.c.querySelector('.sys').textContent='Incoming call…';SND.start('ring');await tapTo(u.ac,'Answer','alt c');SND.stop('ring');await u.connect(true);return u}
 async function rachelCall2(){
   if(S.flags.rachel2||S.ep!==2)return;S.flags.rachel2=1;
@@ -2985,7 +2987,7 @@ function recap(ep){
 
 /* ================= EPISODE 5: CABIN 4 ================= */
 const blackLines=async(lines,ms=2600)=>{screen.innerHTML=`<div style="flex:1;background:#000;display:flex;align-items:center;justify-content:center;padding:28px"><p id="bq" class="quote" style="opacity:0;transition:opacity 1s;text-align:center"></p></div>`;const q=$('#bq');for(const l of lines){q.textContent=l;q.style.opacity=1;await sleep(Math.max(ms,1300+l.split(' ').length*340));q.style.opacity=0;await sleep(900)}};
-async function ep5Start(){
+async function ep5Start(){S.atEnd=null;
   S.ep=5;S.date='Monday, November 2';S.clock='9:49';setClock('9:49');busy(true);
   await blackLines(['Not delivered.','You call her. It doesn’t even ring.','Your hands won’t stop shaking.']);
   ep5Who();
@@ -3233,7 +3235,7 @@ async function finalStream(){
   await say('ok chat. this used to be the last stream. let’s call it the first one.');
   clearInterval(tk);theEnd();
 }
-function theEnd(){
+function theEnd(){S.atEnd='theEnd';busy(false);setTimeout(saveNow,400);
   SND.stop('drone');
   const ch=['Credibility '+stars(),'Midterm: '+(S.flags.midOK?'A':'B−'),'Dev: knows everything now','Tess’s secret: '+(S.flags.tessSecret==='push'?'she came clean':S.flags.tessSecret==='kept'?'you kept it':'never asked'),Object.keys(S.ev).length+' pieces of evidence pinned'];
   screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:56px 20px 28px;gap:10px;animation:fade 1.2s;background:#07080b">
@@ -3241,7 +3243,7 @@ function theEnd(){
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">The End</div><div style="position:relative;color:#d9d2c5">For Danny.</div>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(5)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=()=>location.reload();
+  $('#again').onclick=restartStory;
 }
 
 /* ---------- PROTOTYPE: CHAPTER JUMPS ---------- */
@@ -3255,7 +3257,7 @@ const EPISODES=[
  {n:'Episode 3: The Search Party',parts:[{n:'Part 1 · Saturday morning',ch:[['ch-ep3','Start: lock screen (Sat 8:12 AM)'],['ch-ep3-party','The search party'],['ch-ep3-camera','Right before the camera photo']]},{n:'Part 2 · Saturday afternoon',ch:[['ch-ep3-vod','Deduction 4: what is VOD_001?'],['ch-ep3-hid','Deduction 5: who hid her phone?'],['ch-ep3-who','Deduction 6: who is lowtide?'],['ch-ep3-camp','Camp Wren and Cole’s call']]}]},
  {n:'Episode 4: The Original',parts:[{n:'Part 1 · Saturday night',ch:[['ch-ep4','Start: Cole’s call'],['ch-ep4-priv','The Private folder'],['ch-ep4-vod','Watch VOD_001'],['ch-ep4-photo','After the VOD: lowtide and the photo']]},{n:'Part 2 · Sunday',ch:[['ch-ep4-sun','Sunday morning']]},{n:'Part 3 · Monday',ch:[['ch-ep4-mid','The midterm'],['ch-ep4-dev','Dev’s work order'],['ch-ep4-ded','Deduction 7: who was driving?']]}]},{n:'Episode 5: Cabin 4',parts:[{n:'The finale',ch:[['ch-ep5','Start: who do you call?'],['ch-ep5-camp','Camp Wren'],['ch-ep5-live','The boathouse'],['ch-ep5-end','Aftermath']]}]}];
 function chapters(){
-  const m=modal(`<h2>Jump to a chapter</h2><div class="sys" style="text-align:left">Prototype only, for testing.</div>
+  const m=modal(`<h2>Jump to a chapter</h2><div class="sys" style="text-align:left">Prototype only, for testing. Jumping doesn’t save and won’t touch your saved game. Reload the page to get back to it.</div>
    ${EPISODES.map((e,i)=>`<details ${i===0?'open':''} style="border:1px solid #2a3348;border-radius:14px;padding:10px 12px;background:var(--bg)"><summary style="cursor:pointer;font:700 17px Inter;list-style:none;display:flex;justify-content:space-between;align-items:center">${esc(e.n)}<span class="sys">${e.parts.length?e.parts.length+' parts':'coming soon'}</span></summary>
      ${e.parts.length?e.parts.map(p=>`<details style="margin-top:10px;border-left:2px solid #3a4560;padding-left:10px"><summary style="cursor:pointer;font:600 15px Inter;color:var(--amber)">${esc(p.n)}</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${p.ch.map(c=>`<button class="btn" type="button" data-c="${c[0]}" style="min-height:44px;text-align:left">${esc(c[1])}</button>`).join('')}</div></details>`).join(''):'<p class="sys" style="text-align:left;margin:10px 0 0">Not built yet.</p>'}
    </details>`).join('')}
@@ -3407,7 +3409,66 @@ function startAt(ch){
   return false;
 }
 
-{const ch=location.hash.slice(1);if(ch&&ch!=='ch-start'&&ch!=='dev'){history.replaceState(null,'',location.pathname+location.search);S.first=S.first||'Morgan';S.name=S.name||'insomniac_detective';S.pron=S.pron||'they';if(!startAt(ch)){profile().then(start)}}else start()}
+
+/* ---------- SAVE SYSTEM: autosaves whenever the story is at a calm, resumable spot ---------- */
+const SAVE_KEY='tls_save_v1';let NOSAVE=false,LASTSAVE=0;
+function enc(v,anc){
+  if(v===null||v===undefined)return v;const t=typeof v;if(t==='function')return undefined;if(t!=='object')return v;
+  if(typeof Node!=='undefined'&&v instanceof Node)return undefined;
+  if(v instanceof Set)return {__set:[...v].map(x=>enc(x,anc))};
+  anc=anc||new Set();if(anc.has(v))return undefined;anc.add(v);let out;
+  if(Array.isArray(v)){out=v.map(x=>{const e=enc(x,anc);return e===undefined?null:e});const p={};let any=0;for(const k of Object.keys(v))if(!/^\d+$/.test(k)){const e=enc(v[k],anc);if(e!==undefined){p[k]=e;any=1}}if(any)out={__arr:out,__p:p}}
+  else{out={};for(const k of Object.keys(v)){const e=enc(v[k],anc);if(e!==undefined)out[k]=e}}
+  anc.delete(v);return out;
+}
+function dec(v){
+  if(v===null||typeof v!=='object')return v;if(Array.isArray(v))return v.map(dec);
+  if(v.__set)return new Set(v.__set.map(dec));
+  if(v.__arr){const a=v.__arr.map(dec);for(const k in v.__p)a[k]=dec(v.__p[k]);return a}
+  const o={};for(const k in v)o[k]=dec(v[k]);return o;
+}
+function canSave(){
+  if(NOSAVE||!S.caseOpen||S.busy||S.wait||PENDING>0)return false;
+  if(S.cool&&Object.keys(S.cool).length)return false;
+  if(S.stage!=='home'&&S.stage!=='app')return false;
+  if(document.querySelector('.call,.modal,.titledrop,.ended,.banner'))return false;
+  return true;
+}
+function saveNow(){
+  if(NOSAVE)return;
+  try{
+    const st={...S};delete st.busy;delete st.wait;delete st.cool;
+    const data={v:1,ts:Date.now(),S:enc(st),THREADS:enc(THREADS),MAILS:enc(MAILS),PLACES:enc(PLACES),apps:Object.fromEntries(Object.keys(APPS).map(k=>[k,!!APPS[k].hidden]))};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));LASTSAVE=data.ts;
+  }catch(e){}
+}
+function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.v===1&&d.S?d:null}catch(e){return null}}
+function applySave(d){
+  const st=dec(d.S);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,st);
+  if(!(S.opened instanceof Set))S.opened=new Set();S.busy=false;S.wait=null;S.cool={};S.badges=S.badges||{};
+  const th=dec(d.THREADS);Object.keys(THREADS).forEach(k=>delete THREADS[k]);Object.assign(THREADS,th);
+  MAILS.length=0;dec(d.MAILS).forEach(m=>{if(m&&m[1]===PROF_MAIL[1]){PROF_MAIL.isNew=m.isNew;PROF_MAIL.read=m.read;MAILS.push(PROF_MAIL)}else MAILS.push(m)});
+  const pl=dec(d.PLACES||{});Object.keys(pl).forEach(k=>PLACES[k]=pl[k]);
+  Object.entries(d.apps||{}).forEach(([k,h])=>{if(APPS[k])APPS[k].hidden=h});
+  LASTSAVE=d.ts;
+}
+const ENDS={end,ep2End,ep3End,ep4End,theEnd};
+function resumeGame(){
+  if(S.atEnd&&ENDS[S.atEnd]){S.stage='app';ENDS[S.atEnd]();return}
+  busy(false);setClock(S.clock||'8:00');S.stage='home';home();try{updStuck()}catch(e){}
+  setTimeout(()=>toast('Welcome back','Picking up right where you left off.',3500),600);
+}
+function restartStory(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}NOSAVE=true;location.hash='';location.reload()}
+function continueOrNew(d){
+  const ep=(d.S&&d.S.ep)||1,when=new Date(d.ts);
+  screen.innerHTML=`<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px 22px;background:radial-gradient(ellipse at 50% 30%,#1f2a44,#07080b 70%)"><h1 style="font-size:44px;color:#fff;margin:0">The Last Stream</h1><div class="sys" style="text-align:left;font-size:15px">Saved game · Episode ${ep}${d.S.date?' · '+esc(d.S.date):''}<br>Last played ${when.toLocaleDateString([],{month:'short',day:'numeric'})}, ${when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div><button class="btn alt c" id="cont" type="button">Continue</button><button class="btn ghost" id="newg" type="button">Start over</button></div>`;
+  $('#cont').onclick=()=>{applySave(d);resumeGame()};
+  $('#newg').onclick=()=>{const m=modal(`<h2>Start over?</h2><p style="margin:0">This erases your saved game. Your Case Board notes stay.</p><button class="btn c" id="rsy" type="button" style="background:#c94a4a;color:#fff">Erase and start over</button><button class="btn ghost" data-x>Cancel</button>`);m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('#rsy').onclick=()=>{m.remove();try{localStorage.removeItem(SAVE_KEY)}catch(e){}start()}};
+}
+setInterval(()=>{if(canSave())saveNow()},4000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&canSave())saveNow()});
+
+{const ch=location.hash.slice(1);if(ch&&ch!=='dev'){NOSAVE=true;history.replaceState(null,'',location.pathname+location.search);if(ch==='ch-start')start();else{S.first=S.first||'Morgan';S.name=S.name||'insomniac_detective';S.pron=S.pron||'they';if(!startAt(ch)){profile().then(start)}}}else{const d=readSave();if(d)continueOrNew(d);else start()}}
 }
 </script>
 </body>
