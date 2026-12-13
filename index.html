@@ -722,7 +722,7 @@ function blogApp(tab){
     ${POSTS.map((p,k)=>`<button class="row" type="button" data-p="${k}"><span class="tx">${p.pin?'<small style="color:var(--amber);font-weight:700">PINNED</small>':''}<b>${esc(p.t)}</b><small>${p.d} · ${p.tag} · ${p.v} views · ${p.c.length} comments</small></span></button>`).join('')}`;
   if(tab==='tips')body=`<div class="sys" style="text-align:left;padding:12px 14px">Reader tips sent through your contact form.</div>${TIPS.map(t=>`<div class="row"><span class="tx"><b>${esc(t[0])}</b><span style="display:block;font-size:14px;margin-top:2px">${esc(t[2])}</span><small>${t[1]}</small></span></div>`).join('')}`;
   if(tab==='drafts')body=`<button class="row" type="button" data-dr="0"><span class="tx"><b>DRAFT: what actually happened in Ohio</b><small>Not posted · last edited 3 days ago</small></span></button>
-    <button class="row" type="button" data-dr="1"><span class="tx"><b>DRAFT: idea for Juni: “chat solves a cold case”</b><small>Not posted · last edited 2 weeks ago</small></span></button>
+    <button class="row" type="button" data-dr="1"><span class="tx"><b>DRAFT: “Probably ran off”</b><small>Not posted · last edited 2 weeks ago</small></span></button>
     <div class="sys" style="padding:14px;text-align:left">You keep starting follow-ups and not finishing them.</div>`;
   if(tab==='about')body=`<div style="padding:18px;display:flex;flex-direction:column;gap:12px;line-height:1.55"><div style="font:800 24px Fraunces,serif">About</div>
     <p style="margin:0">I’m a criminology student in Alder Falls. I write about the details everyone skips: the timestamps, the bus schedules, the shoes on the flyer.</p>
@@ -735,7 +735,7 @@ function blogApp(tab){
     frame(`<div class="top"><button class="back" type="button" id="bk">‹ Posts</button><h3></h3></div><div class="scroll" style="padding:16px"><small style="color:var(--amber);font-weight:700">${p.tag.toUpperCase()}</small><h2 style="font-size:24px;margin-top:4px">${esc(p.t)}</h2><div class="sys" style="text-align:left;margin:6px 0 14px">${p.d} · ${p.v} views</div><div style="white-space:pre-wrap;line-height:1.6">${esc(p.b)}</div>
     <div style="margin-top:22px;font-weight:700">${p.c.length} comments</div>${p.c.map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b style="color:${c[0]==='juniperlive'?'var(--amber)':c[0]==='[deleted]'?'var(--quiet)':'var(--blue)'}">${esc(c[0])}</b><div style="${c[0]==='[deleted]'?'color:var(--quiet);font-style:italic':''}">${esc(c[1])}</div></div>`).join('')}</div>`);
     $('#bk').onclick=()=>blogApp()});
-  screen.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{const txt=b.dataset.dr==='0'?'DRAFT: what actually happened in Ohio\n(not posted)\n\nEveryone keeps asking for an update. Honest answer: the police did the real work. I just noticed her bus pass was used at 4:10 the day she “ran away,” and the bus she’d have needed didn’t run on Sundays. Nobody had checked.\n\nLesson: the boring details are where the lie is.':'DRAFT: idea for Juni\n(not posted)\n\nWhat if Juni did a stream where chat looks at a real old local case together? Not to solve it, just to remember it.\n\nThe Danny Okafor case? Too close to home for Pine Hollow people probably.\n\nAsk her.';
+  screen.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{const txt=b.dataset.dr==='0'?'DRAFT: what actually happened in Ohio\n(not posted)\n\nEveryone keeps asking for an update. Honest answer: the police did the real work. I just noticed her bus pass was used at 4:10 the day she “ran away,” and the bus she’d have needed didn’t run on Sundays. Nobody had checked.\n\nLesson: the boring details are where the lie is.':'DRAFT: “Probably ran off”\n(not posted)\n\nThree words that end a search before it starts.\n\nIn Ohio, that’s what everyone said for the first two days. It’s the easy answer, so nobody checks what she left behind.\n\nThings people take when they actually run: phone charger, money, a bag. Things they don’t leave: all of it.\n\n(finish this. needs a better ending.)';
     frame(`<div class="top"><button class="back" type="button" id="bk">‹ Drafts</button><h3></h3></div><div class="note">${esc(txt)}</div>`);$('#bk').onclick=()=>blogApp('drafts')});
 }
 
@@ -921,7 +921,7 @@ async function runClock(){
 async function goLive(rp){
   if(!rp&&S.flags.inStream)return;
   if(!rp&&!S.name){toast('Finish your profile first','You need a username to chat.');await profile()}
-  if(!rp)S.flags.inStream=true;busy(true);if(!rp)S.stage='app';$('#banners').innerHTML='';
+  if(!rp){S.flags.inStream=true;const st=THREADS.sam;if(!st.replied)st.reply=null}busy(true);if(!rp)S.stage='app';$('#banners').innerHTML='';
   const pick=rp?(async()=>{await sleep(1100);return 0}):choose;
   frame(`<div class="top" style="border:0"><img class="av" src="${A('jun_pfp')}" alt=""><div style="flex:1"><b>juniperlive</b><div class="sys" style="text-align:left">night walk, come hang</div></div><span class="live" id="lb">LIVE</span><span class="sys" style="margin-left:6px">1,284</span></div>
   <div class="video walk" id="vid">${['walk1','walk2','walk3','walk4','walk5','road','stream'].map((b,k)=>`<div class="bgimg wl" style="background-image:url(${A(b)});opacity:${k?0:1}"></div>`).join('')}
@@ -945,7 +945,7 @@ async function goLive(rp){
   clock('11:24');showBg(1);chat('user_kel','ur so funny');chat('maddie.k','costume reveal when');
   await say('“Costume is a secret. It involves a lot of cardboard. That’s all I’ll say.”','self_laugh');
   clock('11:31');showBg(2);
-  await say('“Fun fact: next week is three years since my very first stream. I’m making a montage. Day-one viewers, all three of you, where you at?”','jun_laugh');mark('11:31','JUNI: “Three years since my first stream. I’m making a little montage.”');
+  await say('“Fun fact: in a few weeks it’s three years since my very first stream. I’m making a montage. Day-one viewers, all three of you, where you at?”','jun_laugh');mark('11:31','JUNI: “In a few weeks it’s three years since my very first stream. I’m making a montage.”');
   chat('NightOwl_88','i was there!! vod 1 forever',{mod:1});await sleep(1200);
   clock('11:38');showBg(3);await say('JUNI: “I’m taking the long way tonight. Don’t ask.”','self_talk');mark('11:38','JUNI: “I’m taking the long way tonight. Don’t ask.”');
   const o2=['long way?? 👀','stay safe juni','(say nothing)'];const c2=await pick(ca,o2,'Say something in chat:');
@@ -958,10 +958,10 @@ async function goLive(rp){
   clock('11:56');showBg(5);SND.grate();await say('<i>[metal rattles under her sneakers]</i> “Ugh, I hate these grates.”');mark('11:53–11:56','[audio] a foghorn somewhere to the west · running water · metal clanking under her feet');
   clock('11:57');showBg(6);await sleep(2800);$('#vid').classList.remove('walk');SND.stop('steps');SND.stop('gravel');SND.start('drone');
   $('#h1').classList.add('on');$('#h2').classList.add('on');await sleep(1600);$('#h1').classList.remove('on');$('#h2').classList.remove('on');await sleep(700);
-  await say('She stops walking. “Why would someone turn their lights <i>off</i>…”','jun_scared');mark('11:57','CHAT · you: “JUNI that car just turned its lights off”');
+  await say('She stops walking. “Why would someone turn their lights <i>off</i>…”','jun_scared');
   chat('NightOwl_88','juni??',{mod:1});
   const o3=['JUNI that car just turned its lights off','who is that up ahead??','why are the headlights off'];const c3=rp?Math.max(0,o3.indexOf(S.flags.lastMsg)):await pick(ca,o3,'Say something in chat:');if(!rp)S.flags.lastMsg=o3[c3];
-  chat(S.name,o3[c3],{me:1});await sleep(1100);
+  chat(S.name,o3[c3],{me:1});mark('11:57','JUNI: “Why would someone turn their lights off…” · CHAT · you: “'+o3[c3]+'”');await sleep(1100);
   clock('11:58');await say('Her face goes blank. She whispers: “Okay. Chat, I have to go.”','self_whisper');
   $('#vid').classList.add('shake');SND.stat();SND.stop('drone');await sleep(350);
   {const dv=document.createElement('div');dv.className='sys';dv.style.cssText='border-top:1px solid #3a4560;border-bottom:1px solid #3a4560;padding:6px 0;margin:4px 0;color:#f1ece3;font-weight:600;letter-spacing:.04em';dv.textContent='STREAM ENDED · your message was the last one she saw';log.appendChild(dv);log.scrollTop=1e6}
@@ -1007,8 +1007,9 @@ async function night(){
     await t.them('she’ll post something in the morning. she always does',1800);
     const o2=['yeah. probably.','i hope so'];const k2=await t.ask(o2,'Reply:');t.you(o2[k2]);
     await t.them('go to sleep detective 💤',1300);
-    th.msgs.push(['them','did juni’s stream just cut out?? that was creepy. u ok?'],['you',o[k]],['them',k===0?'ok that’s actually terrifying':'she’s probably just somewhere with no signal'],['them','she’ll post something in the morning. she always does'],['you',o2[k2]],['them','go to sleep detective 💤']);th.unread=0;th.tm='12:34 AM';
+    th.msgs.push(['sys','Thursday 12:31 AM'],['them','did juni’s stream just cut out?? that was creepy. u ok?'],['you',o[k]],['them',k===0?'ok that’s actually terrifying':'she’s probably just somewhere with no signal'],['them',k===0?'maybe it was just someone pulling over?? she’s probably fine':'that road is all trees. no bars'],['them','she’ll post something in the morning. she always does'],['you',o2[k2]],['them','go to sleep detective 💤']);th.unread=0;th.tm='12:34 AM';
     await t.next() }
+  for(let i=NL.length-1;i>=0;i--)if(NL[i][2]==='Sam')NL.splice(i,1);
   lockNight('1:52');
   await sleep(700);n('flicker','1:52 AM','tess.morales','commented on juniperlive’s stream: juni answer ur phone. please');
   await sleep(1800);setClock('2:11');n('messages','2:11 AM','CRIM 210 study grp','Priya: wait did anyone else see juni’s stream??');
@@ -1069,8 +1070,8 @@ function thread(name,pic,sub,back){
   return T;
 }
 function withHistory(t,hist,sep){hist.forEach(e=>t.log.push(e));if(sep)t.log.push({sys:sep});t.restore()}
-function threadHist(th){const h=[];th.msgs.forEach(m=>h.push({cls:m[0]==='you'?'you':'them',html:esc(m[1]||'')}));if(th.replied){h.push({cls:'you',html:esc(th.replied)});if(th.ans)h.push({cls:'them',html:esc(th.ans)})}return h}
-const LOW=['you were there. you saw the lights.','ur the detective. ur blog found that girl in ohio','she didn’t run away. and that photo isn’t what everyone thinks it is','she uses the same password for everything. moonwalk1207','talk to her brother eli. he’s scared. he knows more than he thinks','don’t tell anyone where you got this'];
+function threadHist(th){const h=[];th.msgs.forEach(m=>h.push(m[0]==='sys'?{sys:m[1]}:{cls:m[0]==='you'?'you':'them',html:esc(m[1]||'')}));if(th.replied){h.push({cls:'you',html:esc(th.replied)});if(th.ans)h.push({cls:'them',html:esc(th.ans)})}return h}
+const LOW=['you were there. you saw the lights.','ur the detective. ur blog found that girl in ohio','she didn’t just run off. and that photo isn’t what everyone thinks it is','she uses the same password for everything. moonwalk1207','talk to her brother eli. he’s scared. he knows more than he thinks','don’t tell anyone where you got this'];
 async function dm(){
   if(S.ep>=4&&S.flags.ep4tell)return lowEp4();
   if(!S.flags.dmPending)return lowRead();
@@ -1078,7 +1079,7 @@ async function dm(){
   const t=thread('lowtide__',null,'No photo · 0 posts · 1 follower');
   t.now(LOW[0]);await sleep(900);
   for(const l of LOW.slice(1))await t.them(l);
-  S.ev.lowtide={title:'DM from @lowtide__',desc:'Says she didn’t run away. Gave her password and pointed you to Eli.'};
+  S.ev.lowtide={title:'DM from @lowtide__',desc:'Says she didn’t just run off. Gave her password and pointed you to Eli.'};
   const o=['who is this?','is she okay??'];const i=await t.ask(o,'Reply:');t.you(o[i]);S.flags.lowReply=o[i];
   await t.them('i can’t say more. not yet.',1400);await sleep(700);t.sys('lowtide__ deactivated their account.');
   S.flags.lowtideDone=true;S.flags.dmPending=false;S.goal='eli';busy(false);
@@ -1111,8 +1112,8 @@ async function eli(){
   if(i===1){await t.them('who told u that',1200);await t.them('ur not a reporter right',1400)}
   const w=[`I’m ${S.first||S.name}, the “Detective” from Juniper’s streams.`,'I watch Juni’s streams. I’m in her chat a lot.'];const wi=await t.ask(w,'Reply:');t.you(w[wi]);
   t.sys('Eli is typing…');await sleep(2600);
-  await t.them('wait',800);await t.them('detective?? like THE detective',1400);
-  await t.them('she talks about u. u always solve the game puzzles before her and she gets so mad lol',2200);
+  if(wi===0){await t.them('oh yeah',900);await t.them('i’ve heard her talk about u. u always solve the game puzzles before her and she gets so mad lol',2200)}
+  else{await t.them('oh wait. are u detective? from her chat?',1600);await t.them('yeah i’ve heard her talk about u. u always beat her at the puzzles lol',2000)}
   await sleep(1200);await t.them('why are u messaging me',1600);
   const y=['I don’t think she ran away.','I saw something on her stream. I can’t stop thinking about it.'];const yi=await t.ask(y,'Reply:');t.you(y[yi]);
   t.sys('Eli is typing…');await sleep(3200);
@@ -1308,7 +1309,7 @@ function caseBoard(){
   S.stage='app';
   const evs=Object.values(S.ev);const r=n=>`transform:rotate(${n}deg)`;
   const next=(()=>{const k=goalNow();const g=goalMain().find(x=>x[0]===k);return g?g[1]:'…'})();
-  const dk=dedStage();const ready=dk==='ran'?(S.ev.bag&&S.ev.wallet&&S.ev.ticket):dk==='how'?(S.ev.meta&&S.ev.locked):dk==='where'?(S.ev.sounds&&S.ev.longway&&S.ev.mapspot):false;
+  const dk=dedStage();const ready=!!dk;const dbase=dedBase();const dneed=dbase&&!dk?DED[dbase].ev.length:0,dhave=dbase&&!dk?DED[dbase].ev.filter(e=>Array.isArray(e)?e.some(x=>S.ev[x]):S.ev[e]).length:0;
     // Everything sits inside the page (image px: page x165–750, y436–1186 of 941×1672)
   frame(`<div class="nbk${S.nbZoom?' z':''}" id="nbk"><div class="scene" id="scn" style="width:941px;height:1672px"><div class="pg" id="pg" style="left:165px;top:436px;width:585px;height:750px;--u:24px">
     <p class="ink t1" style="position:absolute;left:4%;top:3%;width:64%"><span class="mk">Juniper Hale, 17</span></p>
@@ -1318,10 +1319,10 @@ function caseBoard(){
     <p class="ink pencil t4" style="position:absolute;right:4%;top:95%">☕ ${S.coffee}</p>
     <button id="crb" type="button" class="ink pencil t4" style="all:unset;position:absolute;left:4%;top:95%;cursor:pointer;pointer-events:auto">Credibility ${stars()}</button>
     <button id="tcon" type="button" class="ink t3" style="all:unset;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:93.6%;z-index:3;cursor:pointer;pointer-events:auto;padding:2px 6px;color:rgba(28,36,82,.88);font-family:'Nanum Pen Script',Caveat,cursive;border-bottom:2px solid rgba(28,36,82,.45)">what I’ve proved (${conclusions().length}) ›</button>
-    <button id="tp" type="button" class="pol" style="left:5%;top:30%;width:36%;${r(-3)}"><div class="tape"></div><img src="${A('bedroom')}" alt="The bedroom photo"><span class="ink t3">the bedroom photo</span>${S.flags.ded1?'':'<em class="stamp">Investigate</em>'}</button>
+    <button id="tp" type="button" class="pol" style="left:5%;top:30%;width:36%;${r(-3)}"><div class="tape"></div><img src="${A('bedroom')}" alt="The bedroom photo"><span class="ink t3">the bedroom photo</span>${S.flags.ded1||Object.keys(SPOTS).every(k=>S.flags['f_'+k])?'':'<em class="stamp">Investigate</em>'}</button>
     <button id="tr" type="button" class="pol" style="left:50%;top:31.5%;width:34%;${r(3)}"><div class="tape"></div><img src="${A('stream')}" alt="Stream replay"><span class="ink t3">Stream replay</span></button>
     ${S.flags.tessT&&!S.flags.keyDone?`<button id="te2" type="button" class="stk g" style="left:68%;top:50%;width:27%;${r(5)}"><span class="ink t3">Text Eli!!</span><span class="ink t4">check the fish tank</span><i class="circ"></i></button>`:''}
-    <button id="dk" type="button" class="ded" style="left:4%;top:61.5%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:`<span class="ink t3">✓ ${conclusions().length} things proved so far. Nothing new to deduce yet.</span>`}</button>
+    <button id="dk" type="button" class="ded" style="left:4%;top:61.5%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:dbase?`<span class="ink t3">🔎 keep digging · ${dhave}/${dneed} clues found</span>`:`<span class="ink t3">✓ ${conclusions().length} things proved so far. Nothing new to deduce yet.</span>`}</button>
     <button id="tv" type="button" class="stk y" style="left:4%;top:68%;width:29%;${r(2)}"><span class="ink t3">Evidence (${evs.length})</span>${Object.values(S.clues||{}).some(c=>!c.done)?'<span class="ink t4 redp">+ something to work out!</span>':''}${evs.slice(-1).map(e=>`<span class="ink t4">- ${esc(e.title.replace(/^[^:]*: /,'').slice(0,18))}</span>`).join('')||'<span class="ink t4">nothing yet…</span>'}</button>
     <button id="tpe" type="button" class="stk p" style="left:35.5%;top:67%;width:29%;${r(-2.5)}"><span class="ink t3">People</span><span class="ink t4">Eli – brother</span><span class="ink t4">Mark – stepdad</span><span class="ink t4">Tess – bestie</span>${S.flags.noahFound?'<span class="ink t4">Noah – ex</span>':''}</button>
     <button id="tc" type="button" class="stk b" style="left:67%;top:68.5%;width:28%;${r(-1.5)}"><span class="ink t3">Notes (${1+(S.notes||[]).length})</span><span class="ink t4">${(S.flags.cloudPw||S.flags.cloudIn)?'cloud pw ✓':'cloud pw: ____'}</span></button>
@@ -1343,7 +1344,7 @@ function caseBoard(){
   $('#jph')&&($('#jph').onclick=e=>{e.stopPropagation();SND.tap();junPhone()});
   $('#tz').onclick=()=>{SND.tap();S.nbZoom=1;box.classList.add('z');fit()};
   $('#zh').onclick=()=>home();$('#zo').onclick=()=>{SND.tap();S.nbZoom=0;box.classList.remove('z');fit()};
-  $('#tcon').onclick=e=>{e.stopPropagation();SND.tap();conclusionsPage()};$('#tp').onclick=photo;$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()?deduce():conclusionsPage();$('#te2')&&($('#te2').onclick=eli2);
+  $('#tcon').onclick=e=>{e.stopPropagation();SND.tap();conclusionsPage()};$('#tp').onclick=photo;$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()?deduce():dedBase()?toast('Not enough evidence yet','You need more clues before you can prove this. Check Goals for a hint.',4500,true):conclusionsPage();$('#te2')&&($('#te2').onclick=eli2);
 }
 const PAPER='background:linear-gradient(90deg,transparent 38px,rgba(200,80,70,.45) 38px,rgba(200,80,70,.45) 40px,transparent 40px),repeating-linear-gradient(#f3ecdc 0 31px,#bfcde0 31px 32px);background-attachment:local';
 const HAND="font-family:'Nanum Pen Script',Caveat,cursive;color:rgba(22,28,70,.9)";
@@ -1676,9 +1677,9 @@ function zoom(k,done){
   m.querySelector('[data-x]').onclick=()=>{m.remove();done()};
 }
 const DED={
-  ran:{q:'Did Juniper run away?',ans:['Yes. She planned to leave.','No. She didn’t run away.','Maybe. She left in a hurry.'],right:1,n:3,ev:['bag','wallet','ticket'],
-    wrong:['Runaways pack. Look at what she left behind.',null,'Leaving in a hurry still means taking something. What did she leave?'],partial:'Right answer. But which three things prove she wasn’t planning to leave?'},
-  how:{q:'Who posted the 8 AM photo?',ans:['Someone went into her room and took it.','Someone got into her account and posted it.','Juniper did. She set it up before she disappeared.'],right:2,n:2,ev:['meta','locked'],
+  ran:{q:'Did Juniper run away?',ans:['Yes. She packed up and left on her own.','No. She didn’t pack up and leave. She left everything a runaway would take.','Yes. She didn’t want to go to the concert.'],right:1,n:3,ev:['bag','wallet','ticket'],
+    wrong:['Runaways pack. Look at what she left behind.',null,'She kept that ticket and was counting down to the show. Look at what else she left.'],partial:'Right answer. But which three things prove she didn’t pack up and leave?'},
+  how:{q:'Who posted the 8 AM photo?',ans:['Someone went into her room and took it.','Someone got into her account and posted it.','Juniper did. She scheduled it days ahead, like she was ready in case something happened.'],right:2,n:2,ev:['meta','locked'],
     wrong:['Her room was locked and empty. Nobody was in there.','Check the photo info. It was scheduled from her own phone, days before she vanished.',null],partial:'Right answer. Which two pieces actually prove it?'},
   where:{q:'Where did her stream end?',ans:['On Lakeshore Drive, by the lake.','At the fork where Ridge Road splits off.','At the cattle grate by the creek on Ridge Road.'],right:2,n:3,ev:['sounds','longway','mapspot'],
     wrong:['She left Lakeshore well before the end. Listen to what was under her feet at the very end.','Close, but there was water and metal under her. Where on Ridge Road would that be?',null],partial:'Right spot. Now prove it: what she heard, the route she took, and where on the map those sounds come together.'},
@@ -1691,7 +1692,9 @@ const DED={
   who:{q:'Who is lowtide?',ans:['Someone from her chat who’s been following the case and messing with you.','Whoever took her, using her phone and her account to mess with you.','Juniper herself. She’s alive, and she’s been messaging you all along.'],right:2,n:3,ev:[['ltmade','sv_activity'],'code','findmy'],
     wrong:['A stranger from chat couldn’t make an account on her phone, or get the login code sent to her devices.','Then why would lowtide warn you, send you her code, and lead you to her phone?',null],partial:'Right. Now which three things prove lowtide is her?'}
 };
-function dedStage(){return !S.flags.ded1?'ran':!S.flags.deduced?'how':(S.ep===2&&S.flags.tess2&&!S.flags.ded3)?'where':(S.ep===3&&S.flags.partyDone&&!S.flags.ded4)?'vod':(S.ep===3&&S.flags.ded4&&S.flags.junMail&&S.ev.pouch&&!S.flags.ded5)?'hid':(S.ep===3&&S.flags.ded5&&!S.flags.ded6)?'who':(S.ep===4&&S.ev.colenum&&!S.flags.ded7)?'drove':null}
+function dedReady(k){return !!k&&DED[k].ev.every(e=>Array.isArray(e)?e.some(x=>S.ev[x]):S.ev[e])}
+function dedStage(){const k=dedBase();return dedReady(k)?k:null}
+function dedBase(){return !S.flags.ded1?'ran':!S.flags.deduced?'how':(S.ep===2&&S.flags.tess2&&!S.flags.ded3)?'where':(S.ep===3&&S.flags.partyDone&&!S.flags.ded4)?'vod':(S.ep===3&&S.flags.ded4&&S.flags.junMail&&S.ev.pouch&&!S.flags.ded5)?'hid':(S.ep===3&&S.flags.ded5&&!S.flags.ded6)?'who':(S.ep===4&&S.ev.colenum&&!S.flags.ded7)?'drove':null}
 /* ---- Credibility: how seriously people take you (0–5 stars) ---- */
 function stars(n){n=n==null?S.cred:n;return '★'.repeat(n)+'☆'.repeat(5-n)}
 function credChange(d,title,body){
@@ -1770,7 +1773,7 @@ function whereWrong(p){
 
 async function solved1(){
   busy(true);
-  frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1f2a44,#0b0f1a 70%)"><div class="sys" style="text-align:left">Case note</div><p class="quote">She didn’t run. She left her bag, her wallet, and a concert she was counting down to.</p><p class="quote" style="font-size:20px;opacity:.85">So who posted that photo at 8 AM?</p><div id="ca"></div></div>`);
+  frame(`<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1f2a44,#0b0f1a 70%)"><div class="sys" style="text-align:left">Case note</div><p class="quote">She didn’t pack up and run off. She left her bag, her wallet, and a concert she was counting down to.</p><p class="quote" style="font-size:20px;opacity:.85">So who posted that photo at 8 AM?</p><div id="ca"></div></div>`);
   await sleep(2200);busy(false);const ca=$('#ca');toast('New goal: figure out who posted the 8 AM photo','Tap Goals at the top for hints.',5500);updStuck();
   await tapTo(ca,'Back to the Case Board','alt');caseBoard();
 }
@@ -3332,7 +3335,7 @@ function prep(level){
   if(level<2)return;
   S.flags.posted=true;S.flags.reported=false;setClock('8:00');
   if(level<3)return;
-  S.flags.dmShown=true;S.flags.eli=true;S.ev.lowtide={title:'DM from @lowtide__',desc:'Says she didn’t run. Gave her password and pointed you to Eli.'};
+  S.flags.dmShown=true;S.flags.eli=true;S.ev.lowtide={title:'DM from @lowtide__',desc:'Says she didn’t just run off. Gave her password and pointed you to Eli.'};
   S.ev.locked={title:'Her room was locked and empty',desc:'Eli: when the photo posted, her door was locked and nobody was in there.'};S.caseOpen=true;APPS.caseboard.hidden=false;S.flags.coleCalled=true;S.flags.coleFiles='A';setClock('8:20');
   if(level<4)return;
   S.flags.f_info=S.flags.f_ring=1;S.ev.meta={title:'Photo info: a scheduled post',desc:'Taken Tuesday 6:12 PM. Scheduled from Juni’s phone to post Thursday 8:00 AM.'};S.ev.note={title:'Sticky note: “T — you promised”',desc:'Hidden behind the ring light, with a little fish doodle. Who is T?'};S.ev.bag={title:'Backpack and charger left behind',desc:'She didn’t take her bag or her charger.'};S.ev.lights={title:'Headlights switched off',desc:'A car up ahead of her turned its lights off at 11:57.'};S.flags.f_bag=1;S.ev.wallet={title:'Wallet left behind',desc:'Her ID and $40 are still in her desk drawer.'};S.ev.ticket={title:'Concert ticket for Saturday',desc:'She wrote “SO EXCITED!!!” on it. She had plans.'};S.ev.locked={title:'Her room was locked and empty',desc:'Eli: when the photo posted, her door was locked and nobody was in there.'};S.flags.ded1=1;S.flags.deduced=1;
