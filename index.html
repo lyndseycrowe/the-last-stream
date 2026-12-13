@@ -45,7 +45,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 .banner{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(30,36,52,.94);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:drop .35s ease-out}
 .banner .ic{width:34px;height:34px;flex:none;border-radius:9px}
 .banner .tx{flex:1}.banner .ap{font-size:12px;color:var(--quiet);display:flex;justify-content:space-between}.banner b{display:block;font-size:14px}
-#grain{position:absolute;inset:0;pointer-events:none;z-index:80;opacity:.15;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#grain{position:absolute;inset:0;pointer-events:none;z-index:80;opacity:.15;mix-blend-mode:overlay;background:url(assets/noise.png) 0 0/256px 256px repeat}
 @keyframes drop{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes appin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
