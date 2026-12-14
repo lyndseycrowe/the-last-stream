@@ -516,7 +516,7 @@ function messagesApp(){
   if(S.ep===3){const L=S.tessLog||[];const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',S.flags.tessAsk&&!S.flags.tessSecretDone?'can i ask you something':last?last.html.replace(/<[^>]+>/g,''):'i signed you up for the search. figured you’d want to be there',S.flags.tessAsk?'1:20 PM':'Yesterday','#7a5cc7'])}
   if(S.ep>=4&&(S.tessLog||[]).length){const L=S.tessLog;const last=[...L].reverse().find(e=>!e.sys);rows.unshift(['tess','Tess Morales',last?last.html.replace(/<[^>]+>/g,''):'','Saturday','#7a5cc7'])}
   {const O=S.msgOrder||[];const rk=id=>{const i=O.indexOf(id);return i<0?999:i};rows.sort((a,b)=>rk(a[0])-rk(b[0]))}
-  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Messages</h3></div><div class="scroll">${rows.map(r=>`<button class="row" type="button" data-t="${r[0]}">${(THREADS[r[0]]&&THREADS[r[0]].unread)||(r[0]==='cole'&&!S.flags.coleRead)||(r[0]==='tess'&&S.ep<4&&(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone):!S.flags.tessOpen))?'<span class="dot"></span>':'<span style="width:10px"></span>'}${r[0]==='tess'?`<img class="av" src="${A('tess_pfp')}" alt="">`:r[0]==='cole'?`<img class="av" src="${A('cole_smile')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${r[4]}">${esc(r[1][0]==='('?'#':r[1][0])}</span>`}<span class="tx"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}</div>`);
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Home</button><h3 style="font-size:24px">Messages</h3></div><div class="scroll">${rows.map(r=>`<button class="row" type="button" data-t="${r[0]}">${(THREADS[r[0]]&&THREADS[r[0]].unread)||(r[0]==='cole'&&!S.flags.coleRead)||(r[0]==='tess'&&S.ep<4&&(S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone):!S.flags.tessOpen))?'<span class="dot"></span>':'<span style="width:10px"></span>'}${r[0]==='tess'?`<img class="av" src="${A('tess_pfp')}" alt="">`:r[0]==='rachel'?`<img class="av" src="${A('rachel_pfp')}" alt="">`:r[0]==='cole'?`<img class="av" src="${A('cole_smile')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${r[4]}">${esc(r[1][0]==='('?'#':r[1][0])}</span>`}<span class="tx"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span><span class="tm">${r[3]}</span></button>`).join('')}</div>`);
   $('#bk').onclick=home;
   screen.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>resumeWaitFor(b.dataset.t==='tess'?'Tess Morales':(THREADS[b.dataset.t]||{}).name)?0:b.dataset.t==='cole'?(S.flags.coleRead=1,coleThread()):b.dataset.t==='tess'?(S.ep>=4?tessRead():S.ep===3?(S.flags.tessAsk&&!S.flags.tessSecretDone?tessSecret():tessRead()):tessOpenChat()):(b.dataset.t==='dev'&&S.flags.devPending)?devTexts():(b.dataset.t==='dev'&&S.ep===4&&(S.flags.dev4===1||S.flags.dev4===3))?devEp4():smsThread(b.dataset.t));
 }
@@ -524,7 +524,7 @@ function resumeWaitFor(name){const w=S.wait;if(!w||!name||w.who!==name)return fa
 function coleThread(){frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button><img class="av" src="${A('cole_smile')}" alt=""><h3>Deputy Cole</h3></div><div class="mlog"><div class="b them">Hey, Deputy Reyes again. Just checking in. If anyone sends you anything of Juniper’s, let me know 🙂</div></div><div class="mfoot"><div class="fakeinput">iMessage</div></div>`);$('#bk').onclick=messagesApp}
 async function smsThread(id){
   const th=THREADS[id];th.unread=0;clearNotifs(n=>n.title===th.name);
-  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button>${id==='dev'||id==='eli'?`<img class="av" src="${A(id==='dev'?'dev_pfp':'eli_pfp')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${th.col}">${esc(th.name[0]==='('?'#':th.name[0])}</span>`}<h3>${esc(th.name)}</h3></div><div class="mlog" id="ml"></div><div class="mfoot" id="mf"></div>`);
+  frame(`<div class="top"><button class="back" type="button" id="bk">‹ Back</button>${id==='dev'||id==='eli'||id==='rachel'?`<img class="av" src="${A(id==='dev'?'dev_pfp':id==='rachel'?'rachel_pfp':'eli_pfp')}" alt="">`:`<span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:${th.col}">${esc(th.name[0]==='('?'#':th.name[0])}</span>`}<h3>${esc(th.name)}</h3></div><div class="mlog" id="ml"></div><div class="mfoot" id="mf"></div>`);
   $('#bk').onclick=messagesApp;
   const ml=$('#ml'),put=(side,text,who,img)=>{if(side==='sys'){const d=document.createElement('div');d.className='sys';d.textContent=text;ml.appendChild(d);return}const d=document.createElement('div');d.className='b '+side+(img?' img':'');d.innerHTML=img?`<img src="${A(img)}" alt="Photo">`+(text?`<div style="padding:6px 8px 4px">${esc(text)}</div>`:''):(who?`<span class="who">${esc(who)}</span>`:'')+esc(text);ml.appendChild(d);ml.scrollTop=1e6};
   th.msgs.forEach(m=>{if(m[0]==='wo'){const d=document.createElement('div');d.className='b them wo';d.innerHTML=m[1];ml.appendChild(d);return}put(m[0],nm(m[1],'sweetie'),m[2],m[3])});
@@ -1519,7 +1519,7 @@ function people(){
   <div class="sys" style="text-align:left;padding:12px 14px 4px">HER FAMILY</div>
   <button class="row" type="button" data-p="juni"><img class="av" src="${A('jun_pfp')}" alt=""><span class="tx"><b>Juniper Hale</b><small>17 · missing since Wed 11:58 PM</small></span><span class="tm">Profile</span></button>
   <button class="row" type="button" data-p="eli"><img class="av" src="${A('eli_pfp')}" alt=""><span class="tx"><b>Eli Hale</b><small>Her little brother</small></span><span class="tm">${S.flags.tessT&&!S.flags.keyDone?'<b style="color:var(--amber)">Message</b>':'Message'}</span></button>
-  ${S.flags.eli?`<div class="row" style="cursor:default"><span class="av" style="display:flex;align-items:center;justify-content:center;font-weight:700;background:#6b5a7a">R</span><span class="tx"><b>Rachel Hale</b><small>Her mom · ${S.flags.rachel2?'called you Friday':'called the police Thursday morning'}</small></span><span class="tm" style="color:var(--quiet)">No number</span></div>`:''}
+  ${S.flags.eli?`<div class="row" style="cursor:default"><img class="av" src="${A('rachel_pfp')}" alt=""><span class="tx"><b>Rachel Hale</b><small>Her mom · ${S.flags.rachel2?'called you Friday':'called the police Thursday morning'}</small></span><span class="tm" style="color:var(--quiet)">No number</span></div>`:''}
   ${row('mark','Mark Dunn',S.flags.markDone?'Stepdad · says he was home all night':'Stepdad','#8a3b3b',S.flags.markDone)}
   <div class="sys" style="text-align:left;padding:14px 14px 4px">HER FRIENDS</div>
   ${row('tess','Tess Morales',S.flags.tess2?'Best friend · was out driving Ridge Road that night':S.flags.tessIntro?'Best friend · organizing the search':'Best friend','#7a5cc7',S.ep===2?false:S.flags.tessDone)}
@@ -1539,7 +1539,7 @@ function subs(t){ // spoken words → subtitle; anything outside quotes → smal
 }
 function callUI(name,sub,col){
   busy(true);S.callLog=S.callLog||[];const _ce={name,dir:'out',t:S.clock,d:S.date,len:''};S.callLog.push(_ce);const c=document.createElement('div');c.className='call';
-  c.innerHTML=`<div class="sys">Calling…</div>${name==='Tess Morales'||name.startsWith('Deputy Cole')?`<img class="pic" src="${A(name==='Tess Morales'?'tess_pfp':'cole_smile')}" alt="" style="box-shadow:0 0 0 3px #3a4560">`:`<span class="pic" style="display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;background:${col};box-shadow:0 0 0 3px #3a4560">${name[0]}</span>`}<div class="who">${esc(name)}</div><div class="sys" id="cs">${esc(sub)}</div><div class="line" id="ln" style="display:none"><span id="lt"></span></div><div class="acts" id="ac"></div>`;
+  c.innerHTML=`<div class="sys">Calling…</div>${name==='Tess Morales'||name.startsWith('Deputy Cole')||name==='Rachel Hale'?`<img class="pic" src="${A(name==='Tess Morales'?'tess_pfp':name==='Rachel Hale'?'rachel_pfp':'cole_smile')}" alt="" style="box-shadow:0 0 0 3px #3a4560">`:`<span class="pic" style="display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;background:${col};box-shadow:0 0 0 3px #3a4560">${name[0]}</span>`}<div class="who">${esc(name)}</div><div class="sys" id="cs">${esc(sub)}</div><div class="line" id="ln" style="display:none"><span id="lt"></span></div><div class="acts" id="ac"></div>`;
   phone.appendChild(c);const ac=c.querySelector('#ac'),ln=c.querySelector('#ln'),lt=c.querySelector('#lt');
   // "Next" only appears when another line follows. If options follow, they show right away.
   let pend=false,clk=null;const flush=async()=>{if(pend){pend=false;await tapTo(ac,'Next')}};
@@ -2281,7 +2281,7 @@ async function searchParty(){
   busy(false);partyHub();
 }
 function partyHub(){
-  const who=[['cole','Deputy Cole Reyes','at the sign-in table',A('cole_smile')],['lily','Lily','by the flyers',A('av_lily')],['amara','Amara Okafor','handing out water',A('amara_pfp')],['rachel','Rachel Hale','Juni’s mom · still in scrubs',null]];
+  const who=[['cole','Deputy Cole Reyes','at the sign-in table',A('cole_smile')],['lily','Lily','by the flyers',A('av_lily')],['amara','Amara Okafor','handing out water',A('amara_pfp')],['rachel','Rachel Hale','Juni’s mom · still in scrubs',A('rachel')]];
   const done=k=>S.flags['pt_'+k];
   frame(`<div style="flex:1;position:relative;display:flex;flex-direction:column"><div class="bgimg" style="background-image:url(${A('ep3_party')});filter:brightness(.4) blur(1px)"></div>
   <div style="position:relative;padding:12px 18px 10px"><button class="back" type="button" id="pbk" style="margin-bottom:8px">‹ Home</button><div class="sys" style="text-align:left">Saturday · Library parking lot</div><h2 style="margin:4px 0 0;color:#fff">Search party</h2><p style="margin:6px 0 0;color:#d9d2c5">Groups head out at 9:30. Talk to people while you can.</p></div>
@@ -2968,7 +2968,7 @@ async function rachelCall2(){
   await u.end('Call ended',home);updStuck();
 }
 async function talkRachel(){
-  const u=talkUI('Rachel Hale','in scrubs, by the flyers',null,'#9a5c8a');
+  const u=talkUI('Rachel Hale','in scrubs, by the flyers',A('rachel'),'#9a5c8a');
   if(S.flags.pt_rachel){await u.say('RACHEL','Thank you for being here. Really.');await u.end('');return partyHub()}
   await u.say('RACHEL','You came. Eli said you would.');
   await u.say('RACHEL','I came straight off a night shift. I couldn’t sit at home.');
