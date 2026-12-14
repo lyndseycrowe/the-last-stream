@@ -30,7 +30,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 <body>
 <style>
 #phone{position:relative;max-width:430px;height:100%;margin:0 auto;background:#000;overflow:hidden;box-shadow:0 0 60px #000}
-#sb{position:absolute;top:0;left:0;right:0;height:32px;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:700;font-size:14px;pointer-events:none}
+#sb{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:32px;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:700;font-size:14px;pointer-events:none}
 #sb .r{display:flex;align-items:center;gap:6px;pointer-events:auto}
 #sbt{pointer-events:auto;cursor:default;padding:6px 10px 6px 0;-webkit-user-select:none;user-select:none}
 #sb .r svg{width:17px;height:12px}
@@ -38,11 +38,11 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 #bellBtn{display:inline-flex;align-items:center;gap:3px;color:#fff;margin-right:4px}#bellBtn em{font-style:normal}#bellBtn.has{border-color:#ff6b5b!important;background:rgba(214,69,69,.55)!important}
 #speedBtn,#sndBtn,#chBtn,#bellBtn{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;min-height:20px}
 #screen:has(> .app){background:var(--bg)}
-#screen{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:32px;padding-bottom:22px;background:#000 url(assets/home_bg2.jpg) center/cover}
+#screen{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:calc(32px + env(safe-area-inset-top,0px));padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));background:#000 url(assets/home_bg2.jpg) center/cover}
 #homebar{position:absolute;bottom:0;left:0;right:0;height:22px;z-index:61;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 #homebar::after{content:"";width:130px;height:5px;border-radius:5px;background:rgba(255,255,255,.85)}
 #homebar[disabled]::after{background:rgba(255,255,255,.25)}
-#banners{position:absolute;top:38px;left:8px;right:8px;z-index:70;display:flex;flex-direction:column;gap:6px}
+#banners{position:absolute;top:calc(38px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:70;display:flex;flex-direction:column;gap:6px}
 .banner{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(30,36,52,.94);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:drop .35s ease-out}
 .banner .ic{width:34px;height:34px;flex:none;border-radius:9px}
 .banner .tx{flex:1}.banner .ap{font-size:12px;color:var(--quiet);display:flex;justify-content:space-between}.banner b{display:block;font-size:14px}
