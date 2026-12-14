@@ -872,6 +872,7 @@ function settingsApp(){
    <div class="row" style="cursor:default"><span class="tx"><b>Screen Time</b><small>You averaged 9 hours a day this week.</small></span></div>
    <div class="row" style="cursor:default"><span class="tx"><b>Battery</b><small>Mostly used by: Flicker. You knew that.</small></span></div>
    <div class="row" style="cursor:default"><span class="tx"><b>Progress</b><small>${NOSAVE?'Chapter jump: this run isn’t saved.':'Saves automatically as you play.'+(LASTSAVE?' Last saved '+new Date(LASTSAVE).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'')}</small></span></div>
+   <button class="row" type="button" id="fbk"><span class="tx"><b>💬 Send feedback</b><small>Tell me what confused you, broke, or felt unfair</small></span></button>
    <button class="row" type="button" id="rst"><span class="tx"><b style="color:#ff6b6b">Restart the story</b><small>Erases your saved progress and starts over</small></span></button>
    ${DEV?'<button class="row" type="button" id="chp2"><span class="tx"><b>Prototype: jump to a chapter</b><small>Only you can see this</small></span></button>':''}
   </div>`);
@@ -883,7 +884,7 @@ function settingsApp(){
     if(k==='fast'){speed=speed===1?3:1}
     try{localStorage.setItem('tls_prefs',JSON.stringify({tap:PREF.tap,notif:PREF.notif,sound:SND.isOn(),speed}))}catch(e){}
     settingsApp()});
-  $('#rst').onclick=()=>{const m=modal(`<h2>Restart the story?</h2><p style="margin:0">Your saved progress will be erased and you’ll start over from the lock screen. Your Case Board notes stay.</p><button class="btn c" id="rsy" type="button" style="background:#c94a4a;color:#fff">Restart from the beginning</button><button class="btn ghost" data-x>Cancel</button>`);m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('#rsy').onclick=restartStory};$('#chp2')&&($('#chp2').onclick=chapters);
+  $('#fbk').onclick=sendFeedback;$('#rst').onclick=()=>{const m=modal(`<h2>Restart the story?</h2><p style="margin:0">Your saved progress will be erased and you’ll start over from the lock screen. Your Case Board notes stay.</p><button class="btn c" id="rsy" type="button" style="background:#c94a4a;color:#fff">Restart from the beginning</button><button class="btn ghost" data-x>Cancel</button>`);m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('#rsy').onclick=restartStory};$('#chp2')&&($('#chp2').onclick=chapters);
 }
 function junProfile(){
   const live=S.flags.live&&!S.flags.streamDone;
@@ -1863,8 +1864,8 @@ function end(){S.atEnd='end';busy(false);setTimeout(saveNow,400);
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 2: Ridge Road</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep2go" type="button" style="position:relative">${S.casePass?'Start Episode 2':'☕☕☕ Start Episode 2 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(1)}</div>
-  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
+  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
 }
 
 
@@ -2106,8 +2107,8 @@ function ep2End(){S.atEnd='ep2End';busy(false);setTimeout(saveNow,400);
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 3: The Search Party</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep3go" type="button" style="position:relative">${S.casePass?'Start Episode 3':'☕☕☕ Start Episode 3 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(2)}</div>
-  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
+  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();
   $('#ep3go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 3 now takes 3 coffees.');S.coffee-=3}busy(false);ep3Start()};
 }
 
@@ -2544,8 +2545,8 @@ function ep3End(){S.atEnd='ep3End';busy(false);setTimeout(saveNow,400);
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 4: The Original</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep4go" type="button" style="position:relative">${S.casePass?'Start Episode 4':'☕☕☕ Start Episode 4 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(3)}</div>
-  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
+  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();
   $('#ep4go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 4 now takes 3 coffees.');S.coffee-=3}busy(false);ep4Start()};
 }
 
@@ -2943,8 +2944,8 @@ function ep4End(){S.atEnd='ep4End';busy(false);setTimeout(saveNow,400);
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 5: Cabin 4</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'The finale unlocks in 1 hour. Or grab 3 coffees and finish it tonight.'}</div><button class="btn c" id="ep5go" type="button" style="position:relative">${S.casePass?'Start Episode 5':'☕☕☕ Start Episode 5 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(4)}</div>
-  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=restartStory;$('#shop').onclick=()=>coffeeShop();
+  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();
   $('#ep5go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 5 now takes 3 coffees.');S.coffee-=3}busy(false);ep5Start()};
 }
 
@@ -3287,8 +3288,8 @@ function theEnd(){S.atEnd='theEnd';busy(false);setTimeout(saveNow,400);
   <h1 style="position:relative;font-size:46px;color:#fff;text-shadow:0 2px 20px #000">The Last Stream</h1>
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">The End</div><div style="position:relative;color:#d9d2c5">For Danny.</div>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(5)}</div>
-  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button></div>`;
-  $('#again').onclick=restartStory;
+  <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);
 }
 
 /* ---------- PROTOTYPE: CHAPTER JUMPS ---------- */
@@ -3502,6 +3503,13 @@ function resumeGame(){
   if(S.atEnd&&ENDS[S.atEnd]){S.stage='app';ENDS[S.atEnd]();return}
   busy(false);setClock(S.clock||'8:00');S.stage='home';home();try{updStuck()}catch(e){}
   setTimeout(()=>toast('Welcome back','Picking up right where you left off.',3500),600);
+}
+const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLSefmS_sKL3fos5bOGzS7IzZg08nEt1GqgcyfEsOwF7A2Z6UFA/viewform';
+function sendFeedback(){
+  let g='';try{const k=goalNow();const e=goalMain().find(x=>x[0]===k);g=e?String(e[1]).replace(/<[^>]+>/g,''):''}catch(e){}
+  const where=`Episode ${S.ep||1}${S.atEnd?' · end of episode':g?' · '+g:''} · ${S.date||''} ${S.clock||''}`.trim();
+  const url=FORM_URL+'?usp=pp_url&entry.1725741862='+encodeURIComponent(where);
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
 }
 function restartStory(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}NOSAVE=true;location.hash='';location.reload()}
 function continueOrNew(d){
