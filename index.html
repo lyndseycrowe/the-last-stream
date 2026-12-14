@@ -1286,7 +1286,7 @@ const HINTS={
  unlock:['Her phone is on your desk. Open your Case Board and step back to the desk.','It needs a 4-digit passcode. Her passcode is hiding inside something you already know.','Her cloud password was moonwalk1207. Try the numbers at the end.'],
  save:['You can only save three things before it’s erased.','Look for what can’t be found anywhere else.','The Location history and the Notes are worth saving.'],
  tess:['Something Juniper said on stream doesn’t match what Tess told you.','Case Board → Stream replay. You don’t have to watch it again: find 11:20 in the list under the video and tap Pin.','Pin the 11:20 moment in Stream replay, then call Tess and present it when she says she was home.'],
- cloud:['Someone already gave you a way into Juniper’s files. Reread lowtide’s message.','Open the Browser on your phone and tap Cirrus.','The password is moonwalk1207. Then watch for a message with the code.']
+ cloud:['Someone already gave you a way into Juniper’s files. Reread lowtide’s message.','Open the Browser and tap Cirrus. Her email uses the same name as her Glimpse account.','Email: juniper.hale@cirrus.com. Password: moonwalk1207. Then watch for a message with the code.']
 };
 const alibiN=()=>(S.flags.markDone?1:0)+((S.flags.tessDone||S.flags.tessT)?1:0)+(S.flags.noahDone?1:0);
 function goalNow(){
@@ -1439,13 +1439,13 @@ function cloudSignIn(){
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Browser</button><h3>cirrus.com</h3></div>
   <div style="flex:1;background:#f4f6fb;color:#1a2233;padding:28px 22px;display:flex;flex-direction:column;gap:12px">
    <div style="font:700 26px Inter;color:#3a7bd5">☁ Cirrus</div><div style="font:500 15px Inter;color:#58607a">Sign in to your cloud</div>
-   <label for="ce" style="font:600 12px Inter;color:#58607a">Email</label><input id="ce" autocomplete="off" autocapitalize="none" spellcheck="false" value="juniper.hale@cirrus.com" style="min-height:44px;border-radius:10px;border:1px solid #c9d0de;background:#fff;color:#1a2233;font:16px Inter;padding:0 12px">
+   <label for="ce" style="font:600 12px Inter;color:#58607a">Email</label><input id="ce" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name@cirrus.com" value="${S.flags.cloudPw?'juniper.hale@cirrus.com':''}" style="min-height:44px;border-radius:10px;border:1px solid #c9d0de;background:#fff;color:#1a2233;font:16px Inter;padding:0 12px">
    <label for="cp" style="font:600 12px Inter;color:#58607a">Password</label><input id="cp" type="password" autocomplete="off" value="${S.flags.cloudPw?'moonwalk1207':''}" style="min-height:44px;border-radius:10px;border:1px solid #c9d0de;background:#fff;color:#1a2233;font:16px Inter;padding:0 12px">
    <div id="cer" style="font:500 13px Inter;color:#c0392b;min-height:16px"></div>
    <button class="btn alt c" id="cgo" type="button">Sign in</button>
   </div>`);
   $('#bk').onclick=browserApp;
-  $('#cgo').onclick=()=>{if($('#cp').value.trim().toLowerCase()!=='moonwalk1207'){$('#cer').textContent='Incorrect email or password.';SND.key();return}S.flags.cloudPw=1;SND.tap();cloud2fa()};
+  $('#cgo').onclick=()=>{const em=$('#ce').value.trim().toLowerCase().replace(/\s+/g,'');if(!/^juniper\.?hale(@cirrus(\.com)?)?$/.test(em)||$('#cp').value.trim().toLowerCase()!=='moonwalk1207'){$('#cer').textContent='Incorrect email or password.';SND.key();return}S.flags.cloudPw=1;SND.tap();cloud2fa()};
 }
 function cloud2fa(){
   const CODE='604117';
