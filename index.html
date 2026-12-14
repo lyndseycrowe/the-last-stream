@@ -1377,7 +1377,7 @@ setInterval(updStuck,700);
 function caseBoard(){
   S.stage='app';
   const evs=Object.values(S.ev);const r=n=>`transform:rotate(${n}deg)`;
-  const next=(()=>{const k=goalNow();const g=goalMain().find(x=>x[0]===k);const t=g?String(g[1]).replace(/<[^>]+>/g,'').trim():'';if(t)return esc(t);if(S.wait&&!S.wait.done)return esc((S.wait.label||'Wait for a reply').replace(/\.$/,''));return 'look for clues'})();
+  const next=(()=>{const k=goalNow();const gm=goalMain();const g=gm.find(x=>x[0]===k&&x[2]&&!x[3])||gm.find(x=>x[2]&&!x[3]);const t=g?String(g[1]).replace(/<[^>]+>/g,'').trim():'';if(t)return esc(t);if(S.wait&&!S.wait.done)return esc((S.wait.label||'Wait for a reply').replace(/\.$/,''));return 'look for clues'})();
   const bedOn=!!(S.flags.sawPost||S.flags.ded1||Object.keys(SPOTS).some(k=>S.flags['f_'+k]));
   const dk=dedStage();const ready=!!dk;const dbase=dedBase();const dneed=dbase&&!dk?DED[dbase].ev.length:0,dhave=dbase&&!dk?DED[dbase].ev.filter(e=>Array.isArray(e)?e.some(x=>S.ev[x]):S.ev[e]).length:0;
     // Everything sits inside the page (image px: page x165–750, y436–1186 of 941×1672)
@@ -1903,7 +1903,7 @@ function end(){S.atEnd='end';busy(false);setTimeout(saveNow,400);
   <div style="position:relative;color:#f3ebdd;font-family:Fraunces,serif;font-size:20px">Episode 2: Ridge Road</div><div style="position:relative;color:#f3c9c9">${S.casePass?'Free for testers.':'Unlocks in 1 hour. Or grab 3 coffees and keep going tonight.'}</div><button class="btn c" id="ep2go" type="button" style="position:relative">${S.casePass?'Start Episode 2':'☕☕☕ Start Episode 2 now (3 coffees)'}</button><button class="btn ghost" id="shop" type="button" style="position:relative">☕ Coffee shop</button>
   <div class="evc" style="position:relative;background:rgba(243,235,221,.92)">${recap(1)}</div>
   <div style="flex:1"></div><button class="btn alt c" id="again" type="button" style="position:relative">Play again</button><button class="btn ghost" id="fbk2" type="button" style="position:relative">💬 Send feedback on this episode</button></div>`;
-  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}location.hash='ch-ep2';location.reload()};
+  $('#again').onclick=restartStory;$('#fbk2')&&($('#fbk2').onclick=sendFeedback);$('#shop').onclick=()=>coffeeShop();$('#ep2go').onclick=()=>{if(!S.casePass){if(S.coffee<3)return coffeeShop('Starting Episode 2 now takes 3 coffees.');S.coffee-=3}busy(false);ep2Start()};
 }
 
 
@@ -3376,7 +3376,7 @@ function goalMain(){return [
     ['eli','Find a way to contact Eli',S.goal==='eli'||S.flags.eli,S.flags.eli],
     ['photo','Prove whether Juniper ran away',S.caseOpen,S.flags.ded1],
     ['how','Figure out who posted the 8 AM photo',S.flags.ded1,S.flags.deduced],
-    ['alibis','Check everyone’s story for Wednesday night ('+alibiN()+'/3): Mark'+(S.flags.markDone?' ✓':'')+', Tess'+((S.flags.tessDone||S.flags.tessT)?' ✓':'')+', Noah'+(S.flags.noahDone?' ✓':''),S.flags.deduced,alibiN()>=3],
+    ['alibis','Check everyone’s story for Wednesday night ('+alibiN()+'/3): Mark'+(S.flags.markDone?' ✓':'')+', Tess'+((S.flags.tessDone||S.flags.tessT)?' ✓':'')+', Noah'+(S.flags.noahDone?' ✓':''),S.ep===1&&S.flags.deduced,alibiN()>=3],
     ['search','Look for anything else she left behind',S.flags.deduced,!!S.ev.note],
     ['key','Find out who “T” is',S.flags.deduced&&!!S.ev.note,S.flags.tessT],
     ['tank','Get someone to check the fish tank',S.flags.tessT,S.flags.keyDone],
