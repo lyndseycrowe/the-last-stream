@@ -37,6 +37,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 #speedBtn,#sndBtn{display:none!important}
 #bellBtn{display:inline-flex;align-items:center;gap:3px;color:#fff;margin-right:4px}#bellBtn em{font-style:normal}#bellBtn.has{border-color:#ff6b5b!important;background:rgba(214,69,69,.55)!important}
 #speedBtn,#sndBtn,#chBtn,#bellBtn{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;min-height:20px}
+#screen:has(> .app){background:var(--bg)}
 #screen{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:32px;padding-bottom:22px;background:#000 url(assets/home_bg2.jpg) center/cover}
 #homebar{position:absolute;bottom:0;left:0;right:0;height:22px;z-index:61;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 #homebar::after{content:"";width:130px;height:5px;border-radius:5px;background:rgba(255,255,255,.85)}
@@ -156,7 +157,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 @keyframes invspin{to{transform:rotate(360deg)}}
 @keyframes dolly{from{transform:scale(1)}to{transform:scale(1.32)}}
 @keyframes drift{from{transform:scale(1.12) translate(0,1%)}to{transform:scale(1.22) translate(-2%,-4%)}}
-.walk .bgimg{animation:walk .88s ease-in-out infinite alternate,dolly 32s cubic-bezier(.25,.1,.4,1) forwards}
+.walk .bgimg{animation:walk .88s ease-in-out infinite alternate,dolly 14s cubic-bezier(.25,.1,.4,1) forwards}
 .video:not(.walk) .bgimg{animation-play-state:paused}
 @keyframes walk{0%{translate:0 0}50%{translate:-2px 3px}100%{translate:2px 0}}
 .fog{position:absolute;inset:-20%;background:radial-gradient(ellipse at 30% 60%,rgba(150,165,190,.09),transparent 55%),radial-gradient(ellipse at 75% 40%,rgba(150,165,190,.07),transparent 50%);animation:fogmove 18s ease-in-out infinite alternate;pointer-events:none}
@@ -443,7 +444,7 @@ function staleNotif(n){const F=S.flags,t=n.title||'',b=n.body||'';
   if(t==='Case Board'&&/bedroom photo/.test(b))return !!F.ded1;
   if(t==='Juni’s phone'&&/Charged/.test(b))return !!F.ltOn;
   if(t==='Hop'&&/arrived/.test(b))return !!(F.atParty||F.partyDone);
-  if(t==='juniperlive is LIVE'||(t==='Sam'&&/live rn/.test(b)))return !!F.inStream;
+  if(t==='juniperlive is LIVE'||t==='juniperlive'||(t==='Sam'&&/live rn/.test(b)))return !!(F.inStream||F.goingLive);
   if(t==='Message request')return !F.dmPending;
   if(t==='lowtide__'&&/came back on/.test(b))return !!F.lt2Read;
   if(t==='Cirrus'&&/Mail/.test(b))return Object.keys(F).some(k=>/^jm_/.test(k));
@@ -930,17 +931,18 @@ async function runClock(){
   await sleep(4000);setClock('11:20');S.flags.live=true;S.badges.flicker=1;
   const live=()=>{banner('flicker','juniperlive is LIVE','night walk, come hang',goLive,7000);if(S.stage==='home')home();else if(S.curApp==='flicker:following')flickerApp('following');else if(S.curApp==='flicker:jun')junProfile()};
   live();
-  await sleep(45000);if(S.flags.inStream)return;
+  await sleep(45000);if(S.flags.inStream||S.flags.goingLive)return;
   {const t=THREADS.sam;if(t.replied){t.msgs.push(['you',t.replied],['them',t.ans]);t.replied=null}t.reply=null}
   THREADS.sam.msgs.push(['them','juni’s live rn btw. ur gonna get scared and text me at 2am']);THREADS.sam.unread=1;THREADS.sam.tm='11:21 PM';S.badges.messages=(S.badges.messages||0)+1;
   banner('messages','Sam','juni’s live rn btw. ur gonna get scared and text me at 2am',()=>{openApp('messages');smsThread('sam')},7000);if(S.stage==='home')home();
   const lines=['still live · 1.4k watching','still live · chat is asking where you are','night walk, come hang · 1.5k watching'];let n=0;
-  while(!S.flags.inStream){await sleep(60000);if(S.flags.inStream)break;banner('flicker','juniperlive',lines[n%lines.length],goLive,7000);n++;if(S.stage==='home')home()}
+  while(!S.flags.inStream){await sleep(60000);if(S.flags.inStream||S.flags.goingLive)break;banner('flicker','juniperlive',lines[n%lines.length],goLive,7000);n++;if(S.stage==='home')home()}
 }
 
 /* ---------- SCENE 2: LIVE ---------- */
 async function goLive(rp){
   if(!rp&&S.flags.inStream)return;
+  if(!rp){S.flags.goingLive=1;clearNotifs(staleNotif);$('#banners').innerHTML=''}
   if(!rp&&!S.name){toast('Finish your profile first','You need a username to chat.');await profile()}
   if(!rp){S.flags.inStream=true;const st=THREADS.sam;if(!st.replied)st.reply=null}busy(true);if(!rp)S.stage='app';$('#banners').innerHTML='';
   const pick=rp?(async()=>{await sleep(1100);return 0}):choose;
