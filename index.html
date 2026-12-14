@@ -274,6 +274,7 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 .nbk .stk{padding:6% 8%;height:23%;overflow:hidden;box-sizing:border-box;box-shadow:0 10px 16px rgba(0,0,0,.4),inset 0 -14px 18px rgba(0,0,0,.05)}
 .nbk .stk.y{background:linear-gradient(170deg,#f6dc72,#e9c95a)}.nbk .stk.p{background:linear-gradient(170deg,#f2b2c4,#e39fb3)}.nbk .stk.b{background:linear-gradient(170deg,#b3d3ef,#9fc2e2)}.nbk .stk.g{background:linear-gradient(170deg,#bfe5b2,#a6d39a)}
 .nbk .stk .ink{display:block}
+.nbk .pol,.nbk .stk{z-index:4}.nbk .ded{z-index:1}
 .nbk .ded{padding:1.2% 2%;border:2px dashed rgba(28,36,82,.35);border-radius:10px 14px 9px 12px}
 .nbk .stamp{position:absolute;top:8%;right:-8%;font:800 calc(var(--u)*.62) Inter,sans-serif;letter-spacing:.06em;color:rgba(185,40,30,.85);border:2px solid rgba(185,40,30,.75);border-radius:5px;padding:2px 5px;transform:rotate(12deg);background:rgba(245,240,230,.75)}
 .nbk .circ2{position:absolute;inset:-5px -3px;border:2.5px solid rgba(170,34,28,.72);border-radius:48% 52% 46% 54%/60% 50% 55% 45%;transform:rotate(-1deg);pointer-events:none}
@@ -941,6 +942,7 @@ async function runClock(){
 
 /* ---------- SCENE 2: LIVE ---------- */
 async function goLive(rp){
+  rp=rp===true;
   if(!rp&&S.flags.inStream)return;
   if(!rp){S.flags.goingLive=1;clearNotifs(staleNotif);$('#banners').innerHTML=''}
   if(!rp&&!S.name){toast('Finish your profile first','You need a username to chat.');await profile()}
@@ -1061,7 +1063,7 @@ async function night(){
   b.onclick=()=>{S.stage='app';firstLook()};
 }
 async function firstLook(){
-  busy(false);S.stage='app';
+  busy(false);S.stage='app';S.flags.sawPost=1;
   frame(`<div class="top"><button class="back" type="button" id="bkf">‹ Glimpse</button><img class="av" src="${A('jun_pfp')}" alt=""><div style="flex:1"><b>juniper.hale</b><div class="sys" style="text-align:left">8:00 AM · 🌙</div></div></div>
   <div class="pframe"><img src="${A('bedroom')}" alt="Juniper's bedroom at dusk"></div>
   <div class="scroll" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="sys" style="text-align:left">2,418 comments</div>
@@ -1207,7 +1209,7 @@ async function incomingCole(){
   await say('Alright. My cell’s in your contacts if you think of anything. Take care.');
   clearInterval(clk);
   c.remove();S.flags.coleCalled=true;busy(false);home();
-  banner('caseboard','Case Board','Start with the bedroom photo.',caseBoard,8000);
+  S.flags.sawPost?banner('caseboard','Case Board','Start with the bedroom photo.',caseBoard,8000):banner('glimpse','Case Board','Start with the photo Juniper posted on Glimpse.',()=>firstLook(),8000);
 }
 
 
@@ -1345,6 +1347,7 @@ function caseBoard(){
   S.stage='app';
   const evs=Object.values(S.ev);const r=n=>`transform:rotate(${n}deg)`;
   const next=(()=>{const k=goalNow();const g=goalMain().find(x=>x[0]===k);return g?g[1]:'…'})();
+  const bedOn=!!(S.flags.sawPost||S.flags.ded1||Object.keys(SPOTS).some(k=>S.flags['f_'+k]));
   const dk=dedStage();const ready=!!dk;const dbase=dedBase();const dneed=dbase&&!dk?DED[dbase].ev.length:0,dhave=dbase&&!dk?DED[dbase].ev.filter(e=>Array.isArray(e)?e.some(x=>S.ev[x]):S.ev[e]).length:0;
     // Everything sits inside the page (image px: page x165–750, y436–1186 of 941×1672)
   frame(`<div class="nbk${S.nbZoom?' z':''}" id="nbk"><div class="scene" id="scn" style="width:941px;height:1672px"><div class="pg" id="pg" style="left:165px;top:436px;width:585px;height:750px;--u:24px">
@@ -1355,13 +1358,13 @@ function caseBoard(){
     <p class="ink pencil t4" style="position:absolute;right:4%;top:95%">☕ ${S.coffee}</p>
     <button id="crb" type="button" class="ink pencil t4" style="all:unset;position:absolute;left:4%;top:95%;cursor:pointer;pointer-events:auto">Credibility ${stars()}</button>
     <button id="tcon" type="button" class="ink t3" style="all:unset;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:93.6%;z-index:3;cursor:pointer;pointer-events:auto;padding:2px 6px;color:rgba(28,36,82,.88);font-family:'Nanum Pen Script',Caveat,cursive;border-bottom:2px solid rgba(28,36,82,.45)">what I’ve proved (${conclusions().length}) ›</button>
-    <button id="tp" type="button" class="pol" style="left:5%;top:30%;width:36%;${r(-3)}"><div class="tape"></div><img src="${A('bedroom')}" alt="The bedroom photo"><span class="ink t3">the bedroom photo</span>${S.flags.ded1||Object.keys(SPOTS).every(k=>S.flags['f_'+k])?'':'<em class="stamp">Investigate</em>'}</button>
-    <button id="tr" type="button" class="pol" style="left:50%;top:31.5%;width:34%;${r(3)}"><div class="tape"></div><img src="${A('stream')}" alt="Stream replay"><span class="ink t3">Stream replay</span></button>
+    ${bedOn?`<button id="tp" type="button" class="pol" style="left:5%;top:30%;width:36%;${r(-3)}"><div class="tape"></div><img src="${A('bedroom')}" alt="The bedroom photo"><span class="ink t3">the bedroom photo</span>${S.flags.ded1||Object.keys(SPOTS).every(k=>S.flags['f_'+k])?'':'<em class="stamp">Investigate</em>'}</button>`:''}
+    <button id="tr" type="button" class="pol" style="left:${bedOn?50:5}%;top:${bedOn?31.5:30}%;width:${bedOn?34:36}%;${r(bedOn?3:-3)}"><div class="tape"></div><img src="${A('stream')}" alt="Stream replay"><span class="ink t3">Stream replay</span></button>
     ${S.flags.tessT&&!S.flags.keyDone?`<button id="te2" type="button" class="stk g" style="left:65%;top:43%;width:31%;z-index:5;${r(5)}"><span class="ink t3">Text Eli!!</span><span class="ink t4">check the fish tank</span><i class="circ"></i></button>`:''}
-    <button id="dk" type="button" class="ded" style="left:4%;top:61.5%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:dbase?`<span class="ink t3">🔎 keep digging · ${dhave}/${dneed} clues found</span>`:`<span class="ink t3">✓ ${conclusions().length} things proved so far. Nothing new to deduce yet.</span>`}</button>
-    <button id="tv" type="button" class="stk y" style="left:4%;top:68%;width:29%;${r(2)}"><span class="ink t3">Evidence (${evs.length})</span>${Object.values(S.clues||{}).some(c=>!c.done)?'<span class="ink t4 redp">+ something to work out!</span>':''}${evs.slice(-1).map(e=>`<span class="ink t4">- ${esc(e.title.replace(/^[^:]*: /,'').slice(0,18))}</span>`).join('')||'<span class="ink t4">nothing yet…</span>'}</button>
-    <button id="tpe" type="button" class="stk p" style="left:35.5%;top:67%;width:29%;${r(-2.5)}"><span class="ink t3">People</span><span class="ink t4">Eli – brother</span><span class="ink t4">Mark – stepdad</span><span class="ink t4">Tess – bestie</span>${S.flags.noahFound?'<span class="ink t4">Noah – ex</span>':''}</button>
-    <button id="tc" type="button" class="stk b" style="left:67%;top:68.5%;width:28%;${r(-1.5)}"><span class="ink t3">Notes (${1+(S.notes||[]).length})</span><span class="ink t4">${(S.flags.cloudPw||S.flags.cloudIn)?'cloud pw ✓':'cloud pw: ____'}</span></button>
+    <button id="dk" type="button" class="ded" style="left:4%;top:63.6%;width:92%">${dk?`${ready?'<i class="circ2"></i><span class="ink t4 redp">★ ready! </span>':''}<span class="ink t4">✎ make a deduction:</span> <span class="ink t3"><span class="mk">${esc(DED[dk].q)}</span></span>`:dbase?`<span class="ink t3">🔎 keep digging · ${dhave}/${dneed} clues found</span>`:`<span class="ink t3">✓ ${conclusions().length} things proved so far. Nothing new to deduce yet.</span>`}</button>
+    <button id="tv" type="button" class="stk y" style="left:4%;top:69.2%;width:29%;${r(2)}"><span class="ink t3">Evidence (${evs.length})</span>${Object.values(S.clues||{}).some(c=>!c.done)?'<span class="ink t4 redp">+ something to work out!</span>':''}${evs.slice(-1).map(e=>`<span class="ink t4">- ${esc(e.title.replace(/^[^:]*: /,'').slice(0,18))}</span>`).join('')||'<span class="ink t4">nothing yet…</span>'}</button>
+    <button id="tpe" type="button" class="stk p" style="left:35.5%;top:68.4%;width:29%;${r(-2.5)}"><span class="ink t3">People</span><span class="ink t4">Eli – brother</span><span class="ink t4">Mark – stepdad</span><span class="ink t4">Tess – bestie</span>${S.flags.noahFound?'<span class="ink t4">Noah – ex</span>':''}</button>
+    <button id="tc" type="button" class="stk b" style="left:67%;top:69.6%;width:28%;${r(-1.5)}"><span class="ink t3">Notes (${1+(S.notes||[]).length})</span><span class="ink t4">${(S.flags.cloudPw||S.flags.cloudIn)?'cloud pw ✓':'cloud pw: ____'}</span></button>
     
   </div><div class="lamp"></div>${S.flags.found?`<button type="button" class="jph${S.flags.charged&&!S.flags.wiped?' on':''}" id="jph" aria-label="Juniper’s phone" style="left:615px;top:1290px"><span class="scr">${S.flags.wiped?'':S.flags.charged?'<i></i>':'<b>▯</b>'}</span><svg viewBox="0 0 100 200" class="crk"><path d="M62 70l-14 18-20-6M48 88l6 26-16 18M54 114l22 10M48 88l30-8" stroke="rgba(255,255,255,.55)" stroke-width="1.2" fill="none"/></svg></button><svg class="cord" viewBox="0 0 140 110" style="left:815px;top:1462px;width:140px;height:110px"><path d="M14 24c30 6 60 22 126 52" stroke="#e8e2d6" stroke-width="7" fill="none" stroke-linecap="round"/></svg><span class="jlab" id="chgl" style="left:590px;top:1240px">${S.flags.wiped?'erased':S.flags.charged?'Juni’s phone · tap':S.cool&&S.cool.charge&&S.cool.charge.left>0?'charging · '+S.cool.charge.left+' min left':'charging…'}</span>`:''}</div>
   <button class="tapme" id="tz" type="button" aria-label="Look closer at the notebook"></button>
@@ -1380,7 +1383,7 @@ function caseBoard(){
   $('#jph')&&($('#jph').onclick=e=>{e.stopPropagation();SND.tap();junPhone()});
   $('#tz').onclick=()=>{SND.tap();S.nbZoom=1;box.classList.add('z');fit()};
   $('#zh').onclick=()=>home();$('#zo').onclick=()=>{SND.tap();S.nbZoom=0;box.classList.remove('z');fit()};
-  $('#tcon').onclick=e=>{e.stopPropagation();SND.tap();conclusionsPage()};$('#tp').onclick=photo;$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()?deduce():dedBase()?toast('Not enough evidence yet','You need more clues before you can prove this. Check Goals for a hint.',4500,true):conclusionsPage();$('#te2')&&($('#te2').onclick=openEli);
+  $('#tcon').onclick=e=>{e.stopPropagation();SND.tap();conclusionsPage()};$('#tp')&&($('#tp').onclick=photo);$('#tv').onclick=evidence;$('#tr').onclick=replay;$('#tpe').onclick=people;$('#tc').onclick=()=>myNotes();const crb=$('#crb');crb&&(crb.onclick=e=>{e.stopPropagation();credInfo()});$('#dk').onclick=()=>dedStage()?deduce():dedBase()?toast('Not enough evidence yet','You need more clues before you can prove this. Check Goals for a hint.',4500,true):conclusionsPage();$('#te2')&&($('#te2').onclick=openEli);
 }
 const PAPER='background:linear-gradient(90deg,transparent 38px,rgba(200,80,70,.45) 38px,rgba(200,80,70,.45) 40px,transparent 40px),repeating-linear-gradient(#f3ecdc 0 31px,#bfcde0 31px 32px);background-attachment:local';
 const HAND="font-family:'Nanum Pen Script',Caveat,cursive;color:rgba(22,28,70,.9)";
@@ -1689,6 +1692,7 @@ function openFile(f){
 /* ---------- SCENE 6: BEDROOM PHOTO ---------- */
 const SPOTS={monitor:{box:[31,33,22,11],bg:[41,40],title:'Her monitor'},mirror:{box:[88,14,11,52],bg:[93,40],title:'Mirror on the closet door'},ring:{box:[51,22,11,26],bg:[56,40],title:'Ring light'},drawer:{box:[27,49,16,9],bg:[35,54],img:'lockbox',title:'Desk drawer'},bag:{box:[69,54,15,17],bg:[76,62],title:'Backpack and charger'},tank:{box:[10,22,13,10],bg:[16,27],img:'tank2',title:'Fish tank'},cork:{box:[68,14,19,22],bg:[79,26],title:'Corkboard'}};
 function photo(){
+  S.flags.sawPost=1;
   S.stage='app';
   frame(`<div class="top"><button class="back" type="button" id="bk">‹ Case Board</button><h3>The bedroom photo</h3><span class="sys" id="fc"></span></div>
   <div class="pframe" id="pf"><img src="${A('bedroom')}" alt="Juniper's bedroom at dusk"><div class="note-peek"></div><div class="mirrortext">VOD_001</div>
