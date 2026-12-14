@@ -94,6 +94,8 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 .lock>.bgimg{top:-40%;bottom:auto;height:146%;background-position:center top}
 .lock #ll{margin-top:auto}
 .lock .unlock{margin-top:6px}
+.lock #ll{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:10px}
+.lock #ll>:first-child{margin-top:auto}
 .lock .ln{padding:8px 12px}
 .lock>.bgimg::after{content:"";position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 18% 12%,#fff8,transparent),radial-gradient(1px 1px at 72% 8%,#fff7,transparent),radial-gradient(1.5px 1.5px at 84% 22%,#fff6,transparent),radial-gradient(1px 1px at 40% 18%,#fff5,transparent),radial-gradient(1px 1px at 60% 28%,#fff5,transparent),radial-gradient(ellipse at 50% 0%,rgba(80,100,150,.35),transparent 60%)}
 .unlock{position:relative;margin-top:auto;text-align:center;color:#dfe5ef;font-size:13px;border:0;background:transparent;min-height:54px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:pulse 2.4s infinite}
@@ -167,10 +169,11 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 @keyframes drift{from{transform:scale(1.12) translate(0,1%)}to{transform:scale(1.22) translate(-2%,-4%)}}
 .walk .bgimg{animation:walk .88s ease-in-out infinite alternate,dolly 14s cubic-bezier(.25,.1,.4,1) forwards}
 .video .wl{animation:walk .88s ease-in-out infinite alternate!important;transform:none!important;background:#000}
-.video .wz{position:absolute;inset:0;background-size:cover;background-position:center;transform-origin:50% 62%;animation:wz 10s linear infinite}
-.video .wz.b{animation-delay:-5s}
+.video .wz{position:absolute;inset:-3%;background-size:cover;background-position:center;background-color:#05060a;transform-origin:50% 62%;animation:wz 10s linear infinite;will-change:transform,opacity;backface-visibility:hidden}
+.video .wz.b{animation-name:wzb;animation-delay:-5s}
 .video:not(.walk) .wz,.video:not(.walk) .wl{animation-play-state:paused!important}
-@keyframes wz{0%{transform:scale(1);opacity:0;z-index:2}30%{opacity:1}50%{z-index:2}50.5%{z-index:1}80%{opacity:1}82%{opacity:0}100%{transform:scale(1.4);opacity:0;z-index:1}}
+@keyframes wz{0%{transform:scale(1.02)}100%{transform:scale(1.42)}}
+@keyframes wzb{0%{transform:scale(1.02);opacity:0}30%{opacity:0}44%{opacity:1}56%{opacity:1}70%{opacity:0}100%{transform:scale(1.42);opacity:0}}
 .video:not(.walk) .bgimg{animation-play-state:paused}
 @keyframes walk{0%{translate:0 0}50%{translate:-2px 3px}100%{translate:2px 0}}
 .fog{position:absolute;inset:-20%;background:radial-gradient(ellipse at 30% 60%,rgba(150,165,190,.09),transparent 55%),radial-gradient(ellipse at 75% 40%,rgba(150,165,190,.07),transparent 50%);animation:fogmove 18s ease-in-out infinite alternate;pointer-events:none}
@@ -188,7 +191,9 @@ h1,h2{font-family:Fraunces,serif;margin:0;line-height:1.08}
 .ended{position:absolute;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:fade .2s}
 .shake{animation:shake .4s}
 @keyframes shake{0%,100%{transform:none}25%{transform:translate(-6px,3px) rotate(-1deg)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px) rotate(1deg)}}
-.chatwrap{flex:1;display:flex;flex-direction:column;background:var(--panel);padding:10px 14px 12px;gap:8px;min-height:0}
+.chatwrap{flex:1;display:flex;flex-direction:column;background:var(--panel);padding:10px 14px 12px;gap:8px;min-height:0;overflow-y:auto}
+.app:has(#ca .choices) .video{height:36%}
+.video{transition:height .35s ease}
 .chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:14px;min-height:60px}
 .chatlog .m{animation:fade .25s}.chatlog .u{font-weight:700;color:var(--blue)}
 .chatlog .me{background:var(--panel2);border:2px solid var(--ember);border-radius:8px;padding:5px 9px}.chatlog .me .u{color:var(--ember)}
@@ -336,7 +341,7 @@ $('#homebar').onclick=()=>{if(S.stage==='locked')return;if(S.busy)return toast('
 
 
 /* ---------- SOUND (generated, no files) ---------- */
-const SND=(()=>{let ctx=null,master=null,on=true;const loops={};
+const SND=(()=>{let ctx=null,master=null,on=true;const loops={};const BUF={};
   const init=()=>{if(ctx)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.7;master.connect(ctx.destination)}catch(e){ctx=null}};
   const now=()=>ctx.currentTime;
   const env=(g,t,a,d,peak)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)};
@@ -356,7 +361,11 @@ const tone=(f,type,a,d,peak,t0=0,f2)=>{if(!ctx||!on)return;const t=now()+t0,o=ct
     door(){if(!ctx)init();if(!ctx||!on)return;const t=now(),o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(260,t+.35);o.frequency.linearRampToValueAtTime(170,t+.7);f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.05);g.gain.setValueAtTime(.07,t+.55);g.gain.exponentialRampToValueAtTime(.0001,t+.8);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.85);setTimeout(()=>{noise('lowpass',200,.8,.004,.25,.25);tone(64,'sine',.004,.25,.18,0,40)},780)},
     unlock(){noise('bandpass',1800,3,.002,.04,.25);tone(700,'sine',.01,.1,.12,.02,1100)},
     boom(){tone(70,'sine',.01,2.2,.7,0,38);noise('lowpass',300,.7,.01,1.2,.25)},
-    file(src,vol){if(!on)return;try{const au=new Audio(src);au.volume=vol;au.play().catch(()=>{})}catch(e){}},
+    file(src,vol){if(!on)return;
+      if(ctx){try{if(ctx.state==='suspended')ctx.resume();const play=b=>{const s=ctx.createBufferSource();s.buffer=b;const g=ctx.createGain();g.gain.value=vol;s.connect(g).connect(ctx.destination);s.start()};
+        if(BUF[src]&&BUF[src]!=='x'){play(BUF[src]);return}
+        if(BUF[src]!=='x'){fetch(src).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>{BUF[src]=b;play(b)}).catch(()=>{BUF[src]='x';try{const au=new Audio(src);au.volume=vol;au.play().catch(()=>{})}catch(e){}});return}}catch(e){}}
+      try{const au=new Audio(src);au.volume=vol;au.play().catch(()=>{})}catch(e){}},
     foghorn(){api.file('assets/sfx/foghorn.mp3',1)},
     water(){for(let i=0;i<10;i++)noise('bandpass',1400+Math.random()*1800,6,.05,.25,.06+Math.random()*.05,i*.22)},
     grate(){api.file('assets/sfx/grate.mp3',.8)},
@@ -487,7 +496,7 @@ function lockScreen(items,onUnlock){
   screen.innerHTML=`<div class="lock"><div class="bgimg" style="background-image:url(${A('lock')})"></div><div class="clock">${S.clock}</div><div class="date">${S.date||'Wednesday, October 28'}</div><div id="ll" style="position:relative;display:flex;flex-direction:column;gap:8px"></div><button class="unlock" id="ul" type="button"><span class="chev"></span>Swipe up to unlock</button></div>`;
   const ll=$('#ll');
   items.slice().reverse().forEach(it=>{if(it.app==='messages')bumpThread(threadIdByName(it.title))});
-  items.forEach(it=>{const b=document.createElement('button');b.type='button';b.className='ln';b.innerHTML=`${icon(it.app,30)}<span class="tx"><span class="ap"><span>${esc(APPS[it.app].n)}</span><span>${esc(it.t)}</span></span><b>${esc(it.title)}</b> ${esc(it.body)}${it.more?`<span style="display:block;font-size:12px;color:var(--quiet);margin-top:2px">${esc(it.more)}</span>`:''}</span>`;if(it.more)b.classList.add('stack');b.onclick=()=>{S.stage='sandbox';onUnlock(it.app,it)};b.style.opacity='0';b.style.transform='translateY(-8px)';b.style.transition='opacity .35s,transform .35s';ll.appendChild(b);const k=ll.children.length-1;setTimeout(()=>{if(!b.isConnected)return;b.style.opacity='';b.style.transform='';if(['messages','flicker','mail','phone'].includes(it.app))SND.notify()},450+k*650)});
+  items.forEach(it=>{const b=document.createElement('button');b.type='button';b.className='ln';b.innerHTML=`${icon(it.app,30)}<span class="tx"><span class="ap"><span>${esc(APPS[it.app].n)}</span><span>${esc(it.t)}</span></span><b>${esc(it.title)}</b> ${esc(it.body)}${it.more?`<span style="display:block;font-size:12px;color:var(--quiet);margin-top:2px">${esc(it.more)}</span>`:''}</span>`;if(it.more)b.classList.add('stack');b.onclick=()=>{S.stage='sandbox';onUnlock(it.app,it)};b.style.opacity='0';b.style.transform='translateY(-8px)';b.style.transition='opacity .35s,transform .35s';ll.appendChild(b);const k=ll.children.length-1;setTimeout(()=>{if(!b.isConnected)return;b.style.opacity='';b.style.transform='';if(['messages','flicker','mail','phone','weather','news','glimpse'].includes(it.app))SND.notify()},450+k*900)});
   const lk=screen.querySelector('.lock');let y0=null,dy=0,moved=false,done=false;
   const unlock=(k,it0)=>{if(done)return;done=true;items.slice().reverse().forEach(it=>{if(it.app!==k)addNotif(it.app,it.title,it.body,null,it.t)});SND.init();SND.unlock();lk.style.transition='transform .28s ease-in,opacity .28s';lk.style.transform='translateY(-100%)';lk.style.opacity=0;setTimeout(()=>{S.stage='sandbox';onUnlock(k,it0)},260)};
   lk.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;moved=false;lk.style.transition='none'});
